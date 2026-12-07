@@ -1,0 +1,106 @@
+name: Release APK
+
+# Builds signed APKs and publishes a GitHub release when a tag like
+# v2.13.0-ja.1 is pushed (upstream version + "-ja." + fork release number).
+# Obtainium installs the APK for the device's ABI from the latest release.
+
+on:
+  push:
+    tags:
+      - 'v*-ja.*'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  DO_NOT_TRACK: '1'
+
+jobs:
+  release:
+    name: Build signed APKs and publish the release
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set version from the tag
+        id: version
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          UPSTREAM_VERSION="$(grep '^version:' pubspec.yaml | sed -E 's/version: *([^+]+)\+.*/\1/')"
+          UPSTREAM_BUILD="$(grep '^version:' pubspec.yaml | cut -d '+' -f2)"
+          FORK_RELEASE="${TAG##*-ja.}"
+
+          if [[ "$TAG" != "v$UPSTREAM_VERSION-ja.$FORK_RELEASE" || ! "$FORK_RELEASE" =~ ^[0-9]{1,2}$ ]]; then
+            echo "::error::The tag must be v$UPSTREAM_VERSION-ja.<1-99> for version $UPSTREAM_VERSION in pubspec.yaml"
+            exit 1
+          fi
+
+          # keeps versionCode growing with both upstream and fork releases
+          echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "build=$((UPSTREAM_BUILD * 100 + FORK_RELEASE))" >> "$GITHUB_OUTPUT"
+          echo "upstream=$UPSTREAM_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: ./.github/actions/setup_flutter
+        with:
+          cache: 'false'
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Set up Android signing
+        uses: ./.github/actions/setup_android_signing
+        with:
+          upload-key: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          key-alias: ${{ secrets.RELEASE_KEY_ALIAS }}
+          key-password: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          store-password: ${{ secrets.RELEASE_STORE_PASSWORD }}
+
+      - name: Build APKs
+        env:
+          BUILD_NAME: ${{ steps.version.outputs.name }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build }}
+        run: |
+          flutter build apk --release --build-name "$BUILD_NAME" --build-number "$BUILD_NUMBER"
+          flutter build apk --release --split-per-abi --build-name "$BUILD_NAME" --build-number "$BUILD_NUMBER"
+
+      - name: Rename and check the APKs
+        working-directory: build/app/outputs/flutter-apk
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          mv app-release.apk "openreads-$TAG-release.apk"
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            mv "app-$abi-release.apk" "openreads-$TAG-$abi-release.apk"
+          done
+
+          # an unsigned APK can't be installed, so fail instead of publishing it
+          APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
+          for apk in openreads-"$TAG"-*.apk; do
+            "$APKSIGNER" verify "$apk"
+          done
+          sha256sum openreads-"$TAG"-*.apk > SHA256SUMS.txt
+
+      - name: Publish the release
+        working-directory: build/app/outputs/flutter-apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          UPSTREAM_VERSION: ${{ steps.version.outputs.upstream }}
+        run: |
+          gh release create "$TAG" openreads-"$TAG"-*.apk SHA256SUMS.txt \
+            --verify-tag \
+            --title "$TAG" \
+            --notes "Openreads $UPSTREAM_VERSION with NDL Search (National Diet Library, Japan) ISBN lookup for Japanese books. Use the APK for your device's ABI (usually arm64-v8a), or the one without an ABI in the name."

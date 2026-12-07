@@ -4,6 +4,33 @@
   Author: mateusz-bak
   -->
 
+# Openreads JA
+
+[Openreads](https://github.com/mateusz-bak/openreads) のフォークです。日本の書籍を ISBN で登録しやすくするため、[国立国会図書館サーチ（NDL サーチ）](https://ndlsearch.ndl.go.jp/)の API を書誌情報の取得元に加えています。
+
+*A fork of Openreads that looks up Japanese ISBNs in NDL Search (National Diet Library, Japan).*
+
+## 本家との違い
+
+- 日本の ISBN（978-4 で始まるもの）は、まず NDL サーチで検索します。見つからない場合や NDL サーチにつながらない場合は、本家と同じく Open Library を検索します。
+- 書名・副題（巻数を含む）・著者・出版社・出版年・ページ数・ISBN が入ります。表紙は Open Library に ISBN で登録されていれば入ります（NDL サーチの書影 API は 2026 年 3 月 31 日に終了しました）。
+- アプリ ID は `software.mdev.bookstracker.ja`、アプリ名は「Openreads JA」です。本家のアプリと同時にインストールでき、データは別々です。本家から移るときは、本家でバックアップを作り、Openreads JA で復元してください。
+- 書誌データの出典：国立国会図書館サーチ（NDL サーチ）の API（CC BY 4.0 互換）。アプリの「設定 › About › Book data sources」にも表示しています。
+
+## インストール
+
+[Releases](https://github.com/sora-grayscale/openreads/releases/latest) から APK を入れられます。たいていの端末は `arm64-v8a` を選びます。
+
+[Obtainium](https://github.com/ImranR98/Obtainium) を使うと、新しいリリースが出たときに自動で更新できます。下のリンクを開くか、Obtainium で `https://github.com/sora-grayscale/openreads` を追加してください。
+
+<a href='https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22software.mdev.bookstracker.ja%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsora-grayscale%2Fopenreads%22%2C%22author%22%3A%22sora-grayscale%22%2C%22name%22%3A%22Openreads%20JA%22%2C%22additionalSettings%22%3A%22%7B%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D'><img height=70 alt='Get it on Obtainium' src='https://raw.githubusercontent.com/mateusz-bak/openreads/master/doc/obtainium/get-it-on-obtainium.png'/></a>
+
+リリースは `v<本家のバージョン>-ja.<番号>`（例：`v2.13.0-ja.1`）のタグを push すると、GitHub Actions がビルド・署名して公開します。
+
+以下は本家の README です。
+
+---
+
 # Openreads
 
 
