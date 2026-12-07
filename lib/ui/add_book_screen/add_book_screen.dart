@@ -36,7 +36,7 @@ class AddBookScreen extends StatefulWidget {
     this.editingExistingBook = false,
     this.duplicatingBook = false,
     this.coverOpenLibraryID,
-    this.coverUrl,
+    this.coverUrls,
     this.work,
   });
 
@@ -45,8 +45,9 @@ class AddBookScreen extends StatefulWidget {
   final bool editingExistingBook;
   final bool duplicatingBook;
   final int? coverOpenLibraryID;
-  // used instead of coverOpenLibraryID when the book has no Open Library ID
-  final String? coverUrl;
+  // used instead of coverOpenLibraryID when the book has no Open Library ID,
+  // the first one that has a cover is used
+  final List<String>? coverUrls;
   final String? work;
 
   @override
@@ -72,8 +73,8 @@ class _AddBookScreenState extends State<AddBookScreen> {
   bool _isCoverDownloading = false;
 
   static const String coverBaseUrl = 'https://covers.openlibrary.org/';
-  late final String coverUrl = widget.coverUrl ??
-      '${coverBaseUrl}b/id/${widget.coverOpenLibraryID}-L.jpg';
+  late final List<String> coverUrls = widget.coverUrls ??
+      ['${coverBaseUrl}b/id/${widget.coverOpenLibraryID}-L.jpg'];
 
   List<String> bookTypes = [
     LocaleKeys.book_format_paperback.tr(),
@@ -270,27 +271,33 @@ class _AddBookScreenState extends State<AddBookScreen> {
       _isCoverDownloading = true;
     });
 
-    http.get(Uri.parse(coverUrl)).then((response) async {
-      if (!mounted) return;
+    Uint8List? cover;
+    for (final url in coverUrls) {
+      try {
+        final response = await http.get(Uri.parse(url));
 
-      // e.g. 404 when there is no cover for the ISBN
-      if (response.statusCode != 200) {
-        context.read<EditBookCoverCubit>().setCover(null);
-        setState(() {
-          _isCoverDownloading = false;
-        });
-        return;
+        // e.g. 404 when there is no cover for the ISBN
+        if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+          cover = response.bodyBytes;
+          break;
+        }
+      } catch (e) {
+        // no connection, try the next one
       }
+    }
 
-      await generateBlurHash(response.bodyBytes, context);
+    if (!mounted) return;
 
+    if (cover != null) {
+      await generateBlurHash(cover, context);
       if (!mounted) return;
-      context.read<EditBookCoverCubit>().setCover(response.bodyBytes);
-      context.read<EditBookCubit>().setHasCover(true);
+    }
 
-      setState(() {
-        _isCoverDownloading = false;
-      });
+    context.read<EditBookCoverCubit>().setCover(cover);
+    context.read<EditBookCubit>().setHasCover(cover != null);
+
+    setState(() {
+      _isCoverDownloading = false;
     });
   }
 
@@ -402,7 +409,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
 
   void _downloadInitData() {
     if (widget.fromOpenLibrary || widget.fromOpenLibraryEdition) {
-      if (widget.coverOpenLibraryID != null || widget.coverUrl != null) {
+      if (widget.coverOpenLibraryID != null || widget.coverUrls != null) {
         _downloadCover();
       } else {
         // Remove temp cover file if book/edition has no cover

@@ -1,0 +1,238 @@
+[
+ {
+  "onix": {
+   "CollateralDetail": {
+    "TextContent": [
+     {
+      "TextType": "04",
+      "ContentAudience": "00",
+      "Text": "Romance dawn : 冒険の夜明け"
+     }
+    ]
+   },
+   "RecordReference": "9784088725093",
+   "NotificationType": "03",
+   "ProductIdentifier": {
+    "ProductIDType": "15",
+    "IDValue": "9784088725093"
+   },
+   "DescriptiveDetail": {
+    "TitleDetail": {
+     "TitleType": "01",
+     "TitleElement": {
+      "TitleElementLevel": "01",
+      "TitleText": {
+       "collationkey": "One piece",
+       "content": "One piece 巻1"
+      }
+     }
+    },
+    "Contributor": [
+     {
+      "SequenceNumber": "1",
+      "ContributorRole": [],
+      "PersonName": {
+       "content": "尾田, 栄一郎, 1975-",
+       "collationkey": "オダ, エイイチロウ"
+      }
+     }
+    ],
+    "Collection": {
+     "CollectionType": "10",
+     "TitleDetail": {
+      "TitleType": "01",
+      "TitleElement": [
+       {
+        "TitleElementLevel": "02",
+        "PartNumber": "",
+        "TitleText": {
+         "collationkey": "",
+         "content": "ジャンプ・コミックス"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "PublishingDetail": {
+    "Imprint": {
+     "ImprintName": "集英社"
+    },
+    "PublishingDate": [
+     {
+      "PublishingDateRole": "11",
+      "Date": "199712"
+     }
+    ]
+   },
+   "ProductSupply": {
+    "SupplyDetail": {
+     "ProductAvailability": "99",
+     "Price": [
+      {
+       "PriceType": "01",
+       "CurrencyCode": "JPY",
+       "PriceAmount": "390"
+      }
+     ]
+    }
+   }
+  },
+  "hanmoto": {
+   "datecreated": "2015-08-20 04:50:38",
+   "reviews": [
+    {
+     "post_user": "genkina",
+     "reviewer": "",
+     "source_id": 18,
+     "kubun_id": 1,
+     "source": "朝日新聞",
+     "choyukan": "",
+     "han": "",
+     "link": "",
+     "appearance": "2011-12-25",
+     "gou": ""
+    }
+   ],
+   "dateshuppan": "1997-12",
+   "datemodified": "2015-08-20 04:50:38"
+  },
+  "summary": {
+   "isbn": "9784088725093",
+   "title": "One piece 巻1",
+   "volume": "",
+   "series": "ジャンプ・コミックス",
+   "publisher": "集英社",
+   "pubdate": "199712",
+   "cover": "",
+   "author": "尾田,栄一郎,1975-"
+  }
+ },
+ null,
+ {
+  "onix": {
+   "CollateralDetail": {},
+   "RecordReference": "9784163919072",
+   "NotificationType": "03",
+   "ProductIdentifier": {
+    "ProductIDType": "15",
+    "IDValue": "9784163919072"
+   },
+   "DescriptiveDetail": {
+    "TitleDetail": {
+     "TitleType": "01",
+     "TitleElement": {
+      "TitleElementLevel": "01",
+      "TitleText": {
+       "collationkey": "ジカン　ノ　ニジ",
+       "content": "時間の虹"
+      }
+     }
+    },
+    "Contributor": [
+     {
+      "SequenceNumber": "1",
+      "ContributorRole": [],
+      "PersonName": {
+       "content": "吉永／南央",
+       "collationkey": "ヨシナガ，ナオ"
+      }
+     }
+    ],
+    "Collection": {
+     "CollectionType": "10",
+     "TitleDetail": {
+      "TitleType": "01",
+      "TitleElement": [
+       {
+        "TitleElementLevel": "02",
+        "PartNumber": "",
+        "TitleText": {
+         "collationkey": "",
+         "content": "紅雲町珈琲屋こよみ :"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "PublishingDetail": {
+    "Imprint": {
+     "ImprintName": "文藝春秋"
+    },
+    "PublishingDate": []
+   }
+  },
+  "hanmoto": {
+   "datemodified": "2024-10-26 11:12:53",
+   "datecreated": "2024-08-09 10:14:13",
+   "datekoukai": "2024-08-09"
+  },
+  "summary": {
+   "isbn": "9784163919072",
+   "title": "時間の虹",
+   "volume": "",
+   "series": "紅雲町珈琲屋こよみ :",
+   "publisher": "文藝春秋",
+   "pubdate": "",
+   "cover": "",
+   "author": "吉永／南央"
+  }
+ },
+ {
+  "onix": {
+   "DescriptiveDetail": {
+    "TitleDetail": {
+     "TitleType": "01",
+     "TitleElement": {
+      "TitleElementLevel": "01",
+      "TitleText": {
+       "content": "テストの本"
+      },
+      "Subtitle": {
+       "content": "副題です"
+      }
+     }
+    },
+    "Contributor": [
+     {
+      "SequenceNumber": "1",
+      "ContributorRole": [
+       "A01"
+      ],
+      "PersonName": {
+       "content": "山田 太郎"
+      }
+     },
+     {
+      "SequenceNumber": "2",
+      "ContributorRole": [
+       "B06"
+      ],
+      "PersonName": {
+       "content": "Smith, John"
+      }
+     }
+    ],
+    "Extent": [
+     {
+      "ExtentType": "11",
+      "ExtentValue": "352",
+      "ExtentUnit": "03"
+     }
+    ]
+   }
+  },
+  "hanmoto": {},
+  "summary": {
+   "isbn": "9784000000001",
+   "title": "テストの本",
+   "volume": "テ-1-1",
+   "series": "",
+   "publisher": "テスト出版",
+   "pubdate": "20260415",
+   "cover": "https://cover.openbd.jp/9784000000001.jpg",
+   "author": "山田 太郎／著 Smith, John／訳"
+  }
+ }
+]

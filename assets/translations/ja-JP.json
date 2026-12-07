@@ -211,7 +211,7 @@
     "restore_backup_description_2": "v1.14.2 以降のバックアップで動作します",
     "books_settings": "本",
     "download_missing_covers": "不足している表紙をダウンロード",
-    "download_missing_covers_explanation": "ISBN が設定されている本に対して、不足している表紙をダウンロードします",
+    "download_missing_covers_explanation": "ISBN が設定されている本に、不足している表紙をダウンロードします（日本の本は版元ドットコムからも）",
     "downloaded_covers": "ダウンロードした表紙:",
     "try_downloading_covers": "インポートした本に対して、不足している表紙をダウンロードしてみますか？",
     "filter_out_selected_tags": "選択したタグを除外",
@@ -239,7 +239,7 @@
     "enter_publisher": "出版社を入力",
     "publisher": "出版社",
     "cover_not_found_in_ol": "Open Library に表紙が見つかりません",
-    "get_cover_from_open_library": "本の ISBN で Open Library から表紙を取得",
+    "get_cover_from_open_library": "本の ISBN で表紙を取得（日本の本は版元ドットコムも）",
     "welcome_2_description_1": "すばらしい詳細な統計情報を活用して、読書を進めてください。",
     "welcome_2_description_2": "良い読書家になるようにがんばってください。",
     "migration_v1_to_v2_1": "本を新しいバージョンに移行しています",
@@ -278,5 +278,11 @@
     "edit_current_cover": "現在の表紙を編集",
     "create_discussion": "GitHub でディスカッションを作成",
     "add_new_default_tag": "新しいデフォルトタグを追加:",
-    "general_search": "全般"
+    "general_search": "全般",
+    "try_again": "もう一度試す",
+    "book_data_sources": "書誌データの出典",
+    "book_data_sources_description": "Open Library、日本の本は国立国会図書館サーチ（NDLサーチ）の API（CC BY 4.0）、openBD、版元ドットコムの書影",
+    "japanese_book_search_failed": "NDLサーチに接続できませんでした",
+    "japanese_book_search_failed_description": "Open Library には日本の本がローマ字でしか登録されていないことがよくあります。NDLサーチは一時的にアクセスを制限することがあるため、もう一度試すとたいてい見つかります。",
+    "search_open_library": "Open Library で探す"
 }

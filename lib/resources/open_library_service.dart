@@ -5,6 +5,8 @@ import 'package:openreads/model/ol_author_result.dart';
 import 'package:openreads/model/ol_edition_result.dart';
 import 'package:openreads/model/ol_search_result.dart';
 import 'package:openreads/model/ol_work_result.dart';
+import 'package:openreads/resources/japanese_book_service.dart';
+import 'package:openreads/resources/ndl_search_service.dart';
 
 class OpenLibraryService {
   static const baseUrl = 'https://openlibrary.org';
@@ -56,6 +58,21 @@ class OpenLibraryService {
       '$coversBaseUrl/b/isbn/$isbn-L.jpg?default=false';
 
   Future<Uint8List?> getCover(String isbn) async {
+    // Hanmoto has most covers of Japanese books, Open Library only some
+    if (NDLSearchService.isJapaneseISBN(isbn)) {
+      try {
+        final response = await get(
+          Uri.parse(OpenBDService.getHanmotoCoverUrl(isbn)),
+        );
+
+        if (response.statusCode == 200 && response.bodyBytes.length >= 500) {
+          return response.bodyBytes;
+        }
+      } catch (e) {
+        // try Open Library
+      }
+    }
+
     try {
       final response = await get(
         Uri.parse('$coversBaseUrl/b/isbn/$isbn-L.jpg'),

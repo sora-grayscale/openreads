@@ -8,6 +8,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
+import 'package:openreads/core/helpers/cross_platform/alert_dialog.dart';
 import 'package:openreads/core/helpers/helpers.dart';
 import 'package:openreads/core/themes/app_theme.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
@@ -20,6 +21,7 @@ import 'package:openreads/model/reading.dart';
 import 'package:openreads/model/book.dart';
 import 'package:openreads/model/ndl_search_result.dart';
 import 'package:openreads/model/ol_search_result.dart';
+import 'package:openreads/resources/japanese_book_service.dart';
 import 'package:openreads/resources/ndl_search_service.dart';
 import 'package:openreads/resources/open_library_service.dart';
 import 'package:openreads/ui/add_book_screen/add_book_screen.dart';
@@ -28,6 +30,8 @@ import 'package:openreads/ui/barcode_scanner_screen/barcode_scanner_screen.dart'
 import 'package:openreads/ui/common/keyboard_dismissable.dart';
 import 'package:openreads/ui/search_ol_editions_screen/search_ol_editions_screen.dart';
 import 'package:openreads/ui/search_ol_screen/widgets/widgets.dart';
+
+enum _JapaneseSearchFailedChoice { searchOpenLibrary, tryAgain }
 
 class SearchOLScreen extends StatefulWidget {
   const SearchOLScreen({
@@ -186,9 +190,42 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       MaterialPageRoute(
         builder: (_) => AddBookScreen(
           fromOpenLibrary: true,
-          // NDL Search no longer provides covers
-          coverUrl: OpenLibraryService.getCoverUrlByISBN(isbn),
+          // NDL Search no longer provides covers, Hanmoto has most covers
+          // of Japanese books and Open Library has some
+          coverUrls: [
+            if (result.coverUrl != null) result.coverUrl!,
+            OpenBDService.getHanmotoCoverUrl(isbn),
+            OpenLibraryService.getCoverUrlByISBN(isbn),
+          ],
         ),
+      ),
+    );
+  }
+
+  Future<_JapaneseSearchFailedChoice?> _askWhenJapaneseSearchFailed() {
+    Widget action(_JapaneseSearchFailedChoice choice, String label) {
+      void onPressed() => Navigator.of(context).pop(choice);
+
+      return Platform.isIOS
+          ? CupertinoDialogAction(onPressed: onPressed, child: Text(label))
+          : TextButton(onPressed: onPressed, child: Text(label));
+    }
+
+    return showDialog<_JapaneseSearchFailedChoice>(
+      context: context,
+      builder: (context) => buildPlatformSpecificAlertDialog(
+        title: Text(LocaleKeys.japanese_book_search_failed.tr()),
+        content: Text(LocaleKeys.japanese_book_search_failed_description.tr()),
+        actions: [
+          action(
+            _JapaneseSearchFailedChoice.searchOpenLibrary,
+            LocaleKeys.search_open_library.tr(),
+          ),
+          action(
+            _JapaneseSearchFailedChoice.tryAgain,
+            LocaleKeys.try_again.tr(),
+          ),
+        ],
       ),
     );
   }
@@ -250,19 +287,38 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       _searchingISBN = true;
     });
 
-    // NDL Search has much better data for Japanese books than Open Library,
-    // if it can't find the book Open Library is searched as before
+    // NDL Search and openBD have much better data for Japanese books than
+    // Open Library, which is searched as before if they don't have the book
     if (NDLSearchService.isJapaneseISBN(isbn)) {
-      final result = await NDLSearchService().getBookByISBN(isbn: isbn);
+      final lookup = await JapaneseBookService().lookupISBN(isbn: isbn);
       if (!mounted) return;
 
-      if (result != null) {
+      final book = lookup.book;
+      if (book != null) {
         setState(() {
           searchActivated = false;
         });
 
-        _saveNDLResult(result: result, isbn: isbn);
+        _saveNDLResult(result: book, isbn: isbn);
         return;
+      }
+
+      // Open Library often has only romanized titles of Japanese books,
+      // so it's only used if the user wants to
+      if (lookup.failed) {
+        final choice = await _askWhenJapaneseSearchFailed();
+        if (!mounted) return;
+
+        if (choice == _JapaneseSearchFailedChoice.tryAgain) {
+          _searchByISBN(isbn);
+          return;
+        } else if (choice != _JapaneseSearchFailedChoice.searchOpenLibrary) {
+          setState(() {
+            _searchingISBN = false;
+            _searchingISBNError = true;
+          });
+          return;
+        }
       }
     }
 

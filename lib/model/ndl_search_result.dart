@@ -55,6 +55,7 @@ class NDLSearchResult {
     this.publisher,
     this.publicationYear,
     this.pages,
+    this.coverUrl,
   });
 
   final String title;
@@ -63,6 +64,8 @@ class NDLSearchResult {
   final String? publisher;
   final int? publicationYear;
   final int? pages;
+  // NDL Search has no covers, openBD has some
+  final String? coverUrl;
 
   factory NDLSearchResult.fromXml(XmlElement item) {
     String? text(String name, String namespace) {

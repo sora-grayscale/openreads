@@ -314,4 +314,8 @@ abstract class LocaleKeys {
   static const reading_goal_change_warning = 'reading_goal_change_warning';
   static const cover_search_error = 'cover_search_error';
   static const try_again = 'try_again';
+  static const japanese_book_search_failed = 'japanese_book_search_failed';
+  static const japanese_book_search_failed_description =
+      'japanese_book_search_failed_description';
+  static const search_open_library = 'search_open_library';
 }
