@@ -36,6 +36,7 @@ class AddBookScreen extends StatefulWidget {
     this.editingExistingBook = false,
     this.duplicatingBook = false,
     this.coverOpenLibraryID,
+    this.coverUrl,
     this.work,
   });
 
@@ -44,6 +45,8 @@ class AddBookScreen extends StatefulWidget {
   final bool editingExistingBook;
   final bool duplicatingBook;
   final int? coverOpenLibraryID;
+  // used instead of coverOpenLibraryID when the book has no Open Library ID
+  final String? coverUrl;
   final String? work;
 
   @override
@@ -69,7 +72,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
   bool _isCoverDownloading = false;
 
   static const String coverBaseUrl = 'https://covers.openlibrary.org/';
-  late final String coverUrl =
+  late final String coverUrl = widget.coverUrl ??
       '${coverBaseUrl}b/id/${widget.coverOpenLibraryID}-L.jpg';
 
   List<String> bookTypes = [
@@ -270,7 +273,15 @@ class _AddBookScreenState extends State<AddBookScreen> {
     http.get(Uri.parse(coverUrl)).then((response) async {
       if (!mounted) return;
 
-      if (!mounted) return;
+      // e.g. 404 when there is no cover for the ISBN
+      if (response.statusCode != 200) {
+        context.read<EditBookCoverCubit>().setCover(null);
+        setState(() {
+          _isCoverDownloading = false;
+        });
+        return;
+      }
+
       await generateBlurHash(response.bodyBytes, context);
 
       if (!mounted) return;
@@ -391,7 +402,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
 
   void _downloadInitData() {
     if (widget.fromOpenLibrary || widget.fromOpenLibraryEdition) {
-      if (widget.coverOpenLibraryID != null) {
+      if (widget.coverOpenLibraryID != null || widget.coverUrl != null) {
         _downloadCover();
       } else {
         // Remove temp cover file if book/edition has no cover

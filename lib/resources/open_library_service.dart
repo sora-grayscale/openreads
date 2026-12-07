@@ -51,6 +51,10 @@ class OpenLibraryService {
     return openLibraryWorkResultFromJson(response.body);
   }
 
+  // returns 404 instead of a blank image if there is no cover
+  static String getCoverUrlByISBN(String isbn) =>
+      '$coversBaseUrl/b/isbn/$isbn-L.jpg?default=false';
+
   Future<Uint8List?> getCover(String isbn) async {
     try {
       final response = await get(

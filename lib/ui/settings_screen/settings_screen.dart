@@ -46,6 +46,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   static const rateUrlIOS = 'https://apps.apple.com/app/id6476542305';
   static const releasesUrl = '$repoUrl/releases';
   static const licenceUrl = '$repoUrl/blob/master/LICENSE';
+  static const ndlSearchApiUrl = 'https://ndlsearch.ndl.go.jp/help/api';
   static const githubIssuesUrl = '$repoUrl/issues';
   static const githubDiscussionUrl = '$repoUrl/discussions';
   static const githubSponsorUrl = 'https://github.com/sponsors/mateusz-bak';
@@ -885,6 +886,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             description: licence,
                             url: licenceUrl,
                             iconData: Icons.copyright_rounded,
+                            context: context,
+                          ),
+                          // NDL Search requires apps to say they use its API
+                          _buildURLSetting(
+                            title: LocaleKeys.book_data_sources.tr(),
+                            description:
+                                LocaleKeys.book_data_sources_description.tr(),
+                            url: ndlSearchApiUrl,
+                            iconData: Icons.menu_book_rounded,
                             context: context,
                           ),
                           _buildOpenSourceLicensesSetting(

@@ -18,7 +18,9 @@ import 'package:openreads/logic/cubit/edit_book_cubit.dart';
 import 'package:openreads/model/ol_edition_result.dart';
 import 'package:openreads/model/reading.dart';
 import 'package:openreads/model/book.dart';
+import 'package:openreads/model/ndl_search_result.dart';
 import 'package:openreads/model/ol_search_result.dart';
+import 'package:openreads/resources/ndl_search_service.dart';
 import 'package:openreads/resources/open_library_service.dart';
 import 'package:openreads/ui/add_book_screen/add_book_screen.dart';
 import 'package:openreads/ui/add_book_screen/widgets/widgets.dart';
@@ -152,6 +154,45 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     );
   }
 
+  void _saveNDLResult({
+    required NDLSearchResult result,
+    required String isbn,
+  }) {
+    final defaultBookFormat = context.read<DefaultBooksFormatCubit>().state;
+    final defaultTags = context.read<DefaultBookTagsCubit>().state;
+
+    final addDate = DateTime.now();
+
+    final book = Book(
+      title: result.title,
+      subtitle: result.subtitle,
+      author: result.authors.join(', '),
+      pages: result.pages,
+      publisher: result.publisher,
+      publicationYear: result.publicationYear,
+      isbn: normalizeISBN(isbn) ?? isbn,
+      status: widget.status,
+      favourite: false,
+      bookFormat: defaultBookFormat,
+      readings: List<Reading>.empty(growable: true),
+      tags: defaultTags.isNotEmpty ? defaultTags.join('|||||') : null,
+      dateAdded: addDate,
+      dateModified: addDate,
+    );
+
+    context.read<EditBookCubit>().setBook(book);
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AddBookScreen(
+          fromOpenLibrary: true,
+          // NDL Search no longer provides covers
+          coverUrl: OpenLibraryService.getCoverUrlByISBN(isbn),
+        ),
+      ),
+    );
+  }
+
   Future<List<OLSearchResultDoc>> _fetchPage(int pageKey) async {
     final searchTimestampSaved = DateTime.now().millisecondsSinceEpoch;
     searchTimestamp = searchTimestampSaved;
@@ -208,7 +249,30 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       _searchingISBNError = false;
       _searchingISBN = true;
     });
-    final edition = await OpenLibraryService().getEditionByISBN(isbn: isbn);
+
+    // NDL Search has much better data for Japanese books than Open Library,
+    // if it can't find the book Open Library is searched as before
+    if (NDLSearchService.isJapaneseISBN(isbn)) {
+      final result = await NDLSearchService().getBookByISBN(isbn: isbn);
+      if (!mounted) return;
+
+      if (result != null) {
+        setState(() {
+          searchActivated = false;
+        });
+
+        _saveNDLResult(result: result, isbn: isbn);
+        return;
+      }
+    }
+
+    OLEditionResult? edition;
+    try {
+      edition = await OpenLibraryService().getEditionByISBN(isbn: isbn);
+    } catch (error) {
+      // no connection, shown as no results
+    }
+    if (!mounted) return;
 
     final authorKeys = List<String>.empty(growable: true);
     for (final author in edition?.authors ?? []) {

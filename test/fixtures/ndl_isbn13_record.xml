@@ -1,0 +1,42 @@
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:openSearch="http://a9.com/-/spec/opensearchrss/1.0/" xmlns:dcndl="http://ndl.go.jp/dcndl/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" version="2.0">
+  <channel>
+    <title>9784163919072 iss-ndl-opac-national iss-ndl-opac-inprocess - 国立国会図書館サーチ OpenSearch</title>
+    <link>https://ios-v2-prod-eks-alb.ndlsearch.ndl.go.jp/api/opensearch?isbn=9784163919072&amp;dpid=iss-ndl-opac-national%20iss-ndl-opac-inprocess&amp;cnt=5</link>
+    <description>Search results for isbn=9784163919072 dpid=iss-ndl-opac-national iss-ndl-opac-inprocess cnt=5</description>
+    <language>ja</language>
+    <openSearch:totalResults>1</openSearch:totalResults>
+    <openSearch:startIndex>1</openSearch:startIndex>
+    <openSearch:itemsPerPage>5</openSearch:itemsPerPage>
+    <item>
+      <title>時間の虹</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I033750312</link>
+      <description><![CDATA[<p>文藝春秋,2024,978-4-16-391907-2<p><ul><li>タイトル：時間の虹</li><li>タイトル（読み）：トキ ノ ニジ</li><li>責任表示：吉永南央 著</li><li>シリーズ名：紅雲町珈琲屋こよみ</li><li>シリーズ名（読み）：コウウンチョウ コーヒーヤ コヨミ</li><li>NDC(10)：913.6</li></ul>]]></description>
+      <author>吉永, 南央,吉永南央 著</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I033750312</guid>
+      <pubDate>Sat, 2 Nov 2024 02:19:36 +0900</pubDate>
+      <dc:title>時間の虹</dc:title>
+      <dcndl:titleTranscription>トキ ノ ニジ</dcndl:titleTranscription>
+      <dc:creator>吉永, 南央</dc:creator>
+      <dcndl:creatorTranscription>ヨシナガ, ナオ</dcndl:creatorTranscription>
+      <dcndl:seriesTitle>紅雲町珈琲屋こよみ</dcndl:seriesTitle>
+      <dcndl:seriesTitleTranscription>コウウンチョウ コーヒーヤ コヨミ</dcndl:seriesTitleTranscription>
+      <dc:publisher>文藝春秋</dc:publisher>
+      <dcndl:publicationPlace>JP</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2024</dc:date>
+      <dcterms:issued>2024.10</dcterms:issued>
+      <dcndl:price>1600円</dcndl:price>
+      <dc:extent>229p</dc:extent>
+      <dc:identifier xsi:type="dcndl:ISBN">978-4-16-391907-2</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">033750312</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">24042366</dc:identifier>
+      <dc:identifier xsi:type="dcndl:TOHANMARCNO">34665550</dc:identifier>
+      <dc:subject xsi:type="dcndl:NDLC">KH971</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC10">913.6</dc:subject>
+      <dc:description>出版</dc:description>
+      <dc:description>文献あり</dc:description>
+      <dc:description> 2024</dc:description>
+    </item>
+  </channel>
+</rss>

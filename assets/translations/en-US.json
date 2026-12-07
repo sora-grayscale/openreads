@@ -167,6 +167,8 @@
     "changelog": "Changelog",
     "changelog_description": "Check what's new in Openreads",
     "licence": "Licence",
+    "book_data_sources": "Book data sources",
+    "book_data_sources_description": "Open Library and, for Japanese books, the API of NDL Search (National Diet Library, Japan, CC BY 4.0)",
     "support_the_project": "Support the development",
     "support_the_project_description": "Say thank you by buying the dev a cup of coffee",
     "support_option_1": "Become a GitHub Sponsor",

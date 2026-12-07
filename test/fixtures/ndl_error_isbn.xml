@@ -1,0 +1,103 @@
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:openSearch="http://a9.com/-/spec/opensearchrss/1.0/" xmlns:dcndl="http://ndl.go.jp/dcndl/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" version="2.0">
+  <channel>
+    <title>9784000000000 iss-ndl-opac-national iss-ndl-opac-inprocess - 国立国会図書館サーチ OpenSearch</title>
+    <link>https://ios-v2-prod-eks-alb.ndlsearch.ndl.go.jp/api/opensearch?isbn=9784000000000&amp;dpid=iss-ndl-opac-national%20iss-ndl-opac-inprocess&amp;cnt=5</link>
+    <description>Search results for isbn=9784000000000 dpid=iss-ndl-opac-national iss-ndl-opac-inprocess cnt=5</description>
+    <language>ja</language>
+    <openSearch:totalResults>3</openSearch:totalResults>
+    <openSearch:startIndex>1</openSearch:startIndex>
+    <openSearch:itemsPerPage>5</openSearch:itemsPerPage>
+    <item>
+      <title>薬になる野山の草・花・木</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I000007813340</link>
+      <description><![CDATA[<p>上巻,インターサービス,2005,4-938853-04-3<p><ul><li>タイトル：薬になる野山の草・花・木</li><li>タイトル（読み）：クスリ ニ ナル ノヤマ ノ クサ ハナ キ</li><li>責任表示：崔鎭圭 著,フィールド出版編集部 訳</li><li>NDC(9)：499.87</li></ul>]]></description>
+      <author>崔, 鎭圭,フィールド出版,崔鎭圭 著,フィールド出版編集部 訳</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I000007813340</guid>
+      <pubDate>Mon, 1 Aug 2005 18:56:01 +0900</pubDate>
+      <dc:title>薬になる野山の草・花・木</dc:title>
+      <dcndl:titleTranscription>クスリ ニ ナル ノヤマ ノ クサ ハナ キ</dcndl:titleTranscription>
+      <dc:creator>崔, 鎭圭</dc:creator>
+      <dc:creator>フィールド出版</dc:creator>
+      <dcndl:creatorTranscription>チェ, ジンギュ</dcndl:creatorTranscription>
+      <dcndl:creatorTranscription>フィールド シュッパン</dcndl:creatorTranscription>
+      <dcndl:volume>上巻</dcndl:volume>
+      <dc:publisher>インターサービス</dc:publisher>
+      <dc:publisher>フィールド出版 (発売)</dc:publisher>
+      <dcndl:publicationPlace>JP</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2005</dc:date>
+      <dcterms:issued>2005.2</dcterms:issued>
+      <dcndl:price>2000円</dcndl:price>
+      <dc:extent>270p</dc:extent>
+      <dc:identifier xsi:type="dcndl:ISBN">4-938853-04-3</dc:identifier>
+      <dc:identifier xsi:type="dcndl:ErrorISBN">4-000000-00-0</dc:identifier>
+      <dc:identifier xsi:type="dcndl:ISBN13">4-938853-04-3</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">000007813340</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">20814231</dc:identifier>
+      <dc:subject>薬用植物--朝鮮</dc:subject>
+      <dc:subject xsi:type="dcndl:NDLC">SD121</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC9">499.87</dc:subject>
+      <dc:description> 2005</dc:description>
+    </item>
+    <item>
+      <title>天丼100軒食べてみる</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I034149602</link>
+      <description><![CDATA[<p>総集編 その1 (1-31軒目),でぃぷろ・えんじにあ,2022,<p><ul><li>タイトル：天丼100軒食べてみる</li><li>タイトル（読み）：テンドン 100ケン タベテミル</li><li>NDC(10)：673.971</li></ul>]]></description>
+      <author>でぃぷろえんじにあ</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I034149602</guid>
+      <pubDate>Tue, 19 Aug 2025 23:19:32 +0900</pubDate>
+      <dc:title>天丼100軒食べてみる</dc:title>
+      <dcndl:titleTranscription>テンドン 100ケン タベテミル</dcndl:titleTranscription>
+      <dc:creator>でぃぷろえんじにあ</dc:creator>
+      <dcndl:creatorTranscription>ディプロ エンジニア</dcndl:creatorTranscription>
+      <dcndl:volume>総集編 その1 (1-31軒目)</dcndl:volume>
+      <dc:publisher>でぃぷろ・えんじにあ</dc:publisher>
+      <dcndl:publicationPlace>JP</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2022</dc:date>
+      <dcterms:issued>2022.8</dcterms:issued>
+      <dc:extent>158 p</dc:extent>
+      <dc:identifier xsi:type="dcndl:ErrorISBN">978-4-00-000000-0</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">034149602</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">24151939</dc:identifier>
+      <dc:subject>日本料理店--日本</dc:subject>
+      <dc:subject xsi:type="dcndl:NDLC">DH475</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC10">673.971</dc:subject>
+      <dc:description>出版</dc:description>
+      <dc:description> 2022</dc:description>
+    </item>
+    <item>
+      <title>伝承真桑文楽 : 写真集</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I000010061586</link>
+      <description><![CDATA[<p>八木正司,2008,978-4-931078-03-1<p><ul><li>タイトル：伝承真桑文楽 : 写真集</li><li>タイトル（読み）：デンショウ マクワ ブンラク : シャシンシュウ</li><li>責任表示：八木正司 著</li><li>NDC(9)：777.19</li></ul>]]></description>
+      <author>八木, 正司,八木正司 著</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I000010061586</guid>
+      <pubDate>Wed, 10 Jun 2009 00:44:25 +0900</pubDate>
+      <dc:title>伝承真桑文楽 : 写真集</dc:title>
+      <dcndl:titleTranscription>デンショウ マクワ ブンラク : シャシンシュウ</dcndl:titleTranscription>
+      <dc:creator>八木, 正司</dc:creator>
+      <dcndl:creatorTranscription>ヤギ, ショウジ</dcndl:creatorTranscription>
+      <dc:publisher>八木正司</dc:publisher>
+      <dc:publisher>JRP出版局 (発売)</dc:publisher>
+      <dcndl:publicationPlace>JP</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2008</dc:date>
+      <dcterms:issued>2008.12</dcterms:issued>
+      <dcndl:price>2850円</dcndl:price>
+      <dc:extent>126p</dc:extent>
+      <dc:identifier xsi:type="dcndl:ISBN">978-4-931078-03-1</dc:identifier>
+      <dc:identifier xsi:type="dcndl:ErrorISBN">978-4-00000-000-0</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">000010061586</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">21591646</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NSMARCNO">105946000</dc:identifier>
+      <dc:subject>人形浄瑠璃--岐阜県--本巣市--写真集</dc:subject>
+      <dc:subject xsi:type="dcndl:NDLC">KD475</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC9">777.19</dc:subject>
+      <dc:description>文献あり</dc:description>
+      <dc:description> 2008</dc:description>
+    </item>
+  </channel>
+</rss>

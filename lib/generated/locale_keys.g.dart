@@ -171,6 +171,8 @@ abstract class LocaleKeys {
   static const changelog = 'changelog';
   static const changelog_description = 'changelog_description';
   static const licence = 'licence';
+  static const book_data_sources = 'book_data_sources';
+  static const book_data_sources_description = 'book_data_sources_description';
   static const support_the_project = 'support_the_project';
   static const support_the_project_description =
       'support_the_project_description';
