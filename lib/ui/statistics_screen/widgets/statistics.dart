@@ -8,6 +8,7 @@ import 'package:openreads/core/helpers/reading_stats.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/bloc/challenge_bloc/challenge_bloc.dart';
 import 'package:openreads/logic/bloc/stats_bloc/stats_bloc.dart';
+import 'package:openreads/main.dart';
 
 import 'package:openreads/model/book_read_stat.dart';
 import 'package:openreads/model/yearly_challenge.dart';
@@ -206,7 +207,8 @@ class Statistics extends StatelessWidget {
   }
 
   void _openMonth(BuildContext context, int? year, int month) {
-    final locale = context.locale.toString();
+    // checked in main.dart to have date symbols
+    final locale = dateFormat.locale;
     final date = DateTime(year ?? 2000, month);
     final name = year != null
         ? DateFormat.yMMMM(locale).format(date)
@@ -240,7 +242,13 @@ class Statistics extends StatelessWidget {
     final manga = mangaCount(books);
     final authors = topCounts(books, (e) => [e.author]);
     final publishers = topCounts(books, (e) => [e.publisher]);
-    final tags = topCounts(books, tagsOf);
+    // 完結 is only on one volume of a series
+    final tags = topCounts(
+      books,
+      (e) => tagsOf(e).where((t) => t != completedTag && t != wantTag),
+      // tags are opened by the exact name
+      exact: true,
+    );
 
     return [
       if (manga.key > 0)

@@ -115,7 +115,8 @@ class _AddVolumesDialogState extends State<AddVolumesDialog> {
       keyboardType: TextInputType.number,
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,
-        LengthLimitingTextInputFormatter(4),
+        // volumes of 4 digits aren't found in titles
+        LengthLimitingTextInputFormatter(3),
       ],
       decoration: InputDecoration(labelText: label.tr()),
       onChanged: (_) => setState(() {}),

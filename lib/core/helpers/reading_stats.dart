@@ -22,6 +22,7 @@ List<MapEntry<String, int>> topCounts(
   List<Book> books,
   Iterable<String?> Function(Book book) namesOf, {
   int limit = 10,
+  bool exact = false,
 }) {
   // the first spelling is shown for names that differ only in width or case
   final names = <String, String>{};
@@ -32,7 +33,7 @@ List<MapEntry<String, int>> topCounts(
       final trimmed = name?.trim();
       if (trimmed == null || trimmed.isEmpty) continue;
 
-      final key = normalizeForSearch(trimmed);
+      final key = exact ? trimmed : normalizeForSearch(trimmed);
       names.putIfAbsent(key, () => trimmed);
       if (keys.add(key)) counts[key] = (counts[key] ?? 0) + 1;
     }

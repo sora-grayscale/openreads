@@ -60,6 +60,14 @@ void main() {
           .map((e) => e.key),
       ['マンガ', '好き'],
     );
+    expect(
+      topCounts([
+        _book('x', tags: 'C++'),
+        _book('y', tags: 'C'),
+      ], (e) => [e.tags], exact: true)
+          .map((e) => e.key),
+      ['C', 'C++'],
+    );
   });
 
   test('mangaCount', () {

@@ -244,6 +244,8 @@ class ReadStatsByMonth extends StatelessWidget {
                     // the tooltips are always shown as labels
                     enabled: onMonthTap != null,
                     handleBuiltInTouches: false,
+                    // short bars are hard to hit
+                    allowTouchBarBackDraw: true,
                     touchCallback: (event, response) {
                       final spot = response?.spot;
                       if (event is! FlTapUpEvent || spot == null) return;
