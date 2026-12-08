@@ -737,22 +737,14 @@ class _BooksScreenState extends State<BooksScreen>
           : booksWithoutPublicationDate.add(book);
     }
 
+    // by the release date if it's known (e.g. "2024-10"), then the volume
+    final titleKeys = titleSortKeys(booksWithPublicationDate, ignoreArticles);
     booksWithPublicationDate.sort((a, b) {
-      int publicationYearSorting =
-          a.publicationYear!.compareTo(b.publicationYear!);
-      if (!isAsc) {
-        publicationYearSorting *= -1;
+      int dateSorting = releaseDateOf(a).compareTo(releaseDateOf(b));
+      if (dateSorting == 0) {
+        dateSorting = titleKeys[a]!.compareTo(titleKeys[b]!);
       }
-
-      if (publicationYearSorting == 0) {
-        int titleSorting = getTitleSortKey(a.title, ignoreArticles)
-            .compareTo(getTitleSortKey(b.title, ignoreArticles));
-        if (!isAsc) {
-          titleSorting *= -1;
-        }
-        return titleSorting;
-      }
-      return publicationYearSorting;
+      return isAsc ? dateSorting : -dateSorting;
     });
 
     return booksWithPublicationDate + booksWithoutPublicationDate;

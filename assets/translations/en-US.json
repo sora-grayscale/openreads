@@ -336,5 +336,6 @@
     "bulk_scan": "Scan many books",
     "bulk_scan_hint": "Scan the barcodes of books one after another, then add them all at once. Books already in your library are skipped.",
     "bulk_scan_not_found": "Not found, tap to search",
-    "add_books_count": "Add {}"
+    "add_books_count": "Add {}",
+    "label": "Imprint / series"
 }

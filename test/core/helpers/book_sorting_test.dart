@@ -96,4 +96,22 @@ void main() {
     expect(keys[books[1]], 'ひがしのけいご');
     expect(keys[books[2]]!.compareTo(keys[books[0]]!), lessThan(0));
   });
+
+  test('releaseDateOf uses the date only if it is of the year', () {
+    Book book(int? year, String? date) => Book(
+          title: 't',
+          author: 'a',
+          status: BookStatus.read,
+          publicationYear: year,
+          publicationDate: date,
+          readings: [],
+          dateAdded: DateTime(2026),
+          dateModified: DateTime(2026),
+        );
+
+    expect(releaseDateOf(book(2024, '2024-10')), '2024-10');
+    // the year was edited
+    expect(releaseDateOf(book(2025, '2024-10')), '2025');
+    expect(releaseDateOf(book(null, '2024-10')), '');
+  });
 }

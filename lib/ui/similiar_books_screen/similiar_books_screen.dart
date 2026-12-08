@@ -14,17 +14,25 @@ class SimiliarBooksScreen extends StatefulWidget {
     this.tag,
     this.author,
     this.publisher,
+    this.label,
   });
 
   final String? tag;
   final String? author;
   final String? publisher;
 
+  // e.g. "ジャンプ・コミックス"
+  final String? label;
+
   @override
   State<SimiliarBooksScreen> createState() => _SimiliarBooksScreenState();
 }
 
 class _SimiliarBooksScreenState extends State<SimiliarBooksScreen> {
+  late final Stream<List<Book>> _booksWithSameLabel = bookCubit.allBooks.map(
+    (books) => books.where((e) => e.label == widget.label).toList(),
+  );
+
   @override
   void initState() {
     if (widget.tag != null) {
@@ -55,7 +63,12 @@ class _SimiliarBooksScreenState extends State<SimiliarBooksScreen> {
                             '${LocaleKeys.publisher.tr()}: ',
                             style: const TextStyle(fontSize: 18),
                           )
-                        : const SizedBox(),
+                        : widget.label != null
+                            ? Text(
+                                '${LocaleKeys.label.tr()}: ',
+                                style: const TextStyle(fontSize: 18),
+                              )
+                            : const SizedBox(),
             widget.tag != null
                 ? _buildTag(widget.tag!)
                 : widget.author != null
@@ -69,10 +82,10 @@ class _SimiliarBooksScreenState extends State<SimiliarBooksScreen> {
                           ),
                         ),
                       )
-                    : widget.publisher != null
+                    : widget.publisher != null || widget.label != null
                         ? Flexible(
                             child: Text(
-                              widget.publisher!,
+                              widget.publisher ?? widget.label!,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 18,
@@ -89,7 +102,9 @@ class _SimiliarBooksScreenState extends State<SimiliarBooksScreen> {
               ? bookCubit.booksWithSameTag
               : widget.author != null
                   ? bookCubit.booksWithSameAuthor
-                  : bookCubit.booksWithSamePublisher,
+                  : widget.label != null
+                      ? _booksWithSameLabel
+                      : bookCubit.booksWithSamePublisher,
           builder: (context, AsyncSnapshot<List<Book>?> snapshot) {
             if (snapshot.hasData) {
               return BlocBuilder<DisplayCubit, DisplayState>(

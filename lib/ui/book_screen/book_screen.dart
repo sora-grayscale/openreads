@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:openreads/core/helpers/book_sorting.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/cubit/current_book_cubit.dart';
@@ -179,6 +180,7 @@ class BookScreen extends StatelessWidget {
             children: [
               _buildBookFormatDetail(state),
               _buildPublisherDetail(state, context),
+              _buildLabelDetail(state, context),
               _buildPublicationYearDetail(state),
               _buildPagesDetail(state),
               _buildISBNDetail(state),
@@ -311,9 +313,27 @@ class BookScreen extends StatelessWidget {
     return (state.publicationYear != null)
         ? BookDetail(
             title: LocaleKeys.enter_publication_year.tr(),
-            text: (state.publicationYear ?? "").toString(),
+            // e.g. "2024-10" from NDL Search
+            text: releaseDateOf(state),
           )
         : const SizedBox();
+  }
+
+  // e.g. "ジャンプ・コミックス" from NDL Search or openBD
+  Widget _buildLabelDetail(Book state, BuildContext context) {
+    final label = state.label;
+    if (label == null || label.isEmpty) return const SizedBox();
+
+    return BookDetail(
+      title: LocaleKeys.label.tr(),
+      text: label,
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => SimiliarBooksScreen(label: label),
+        ),
+      ),
+    );
   }
 
   BookTitleDetail _buildTitleDetail(Book state) {

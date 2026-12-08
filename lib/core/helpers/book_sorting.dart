@@ -91,3 +91,11 @@ Map<Book, String> authorSortKeys(List<Book> books) {
   }
   return keys;
 }
+
+/// The release date ("2024-10-15", "2024-10") if it's of the publication
+/// year, which can be edited, or else the year ("2024")
+String releaseDateOf(Book book) {
+  final year = book.publicationYear?.toString() ?? '';
+  final date = book.publicationDate;
+  return date != null && year.isNotEmpty && date.startsWith(year) ? date : year;
+}

@@ -341,4 +341,5 @@ abstract class LocaleKeys {
   static const bulk_scan_hint = 'bulk_scan_hint';
   static const bulk_scan_not_found = 'bulk_scan_not_found';
   static const add_books_count = 'add_books_count';
+  static const label = 'label';
 }
