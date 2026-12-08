@@ -174,6 +174,10 @@ class NDLSearchResult {
     this.coverUrl,
     this.isbn,
     this.series,
+    this.titleReading,
+    this.authorReading,
+    this.publicationDate,
+    this.description,
   });
 
   final String title;
@@ -188,6 +192,13 @@ class NDLSearchResult {
   final String? isbn;
   // e.g. "文春文庫", tells a paperback apart from the hardcover
   final String? series;
+  // in katakana, e.g. "トキノニジ" and "ヨシナガナオ"
+  final String? titleReading;
+  final String? authorReading;
+  // e.g. "2024-10" or "2026-04-15"
+  final String? publicationDate;
+  // openBD only
+  final String? description;
 
   /// Fills what this book doesn't have from another record of the same book,
   /// e.g. the number of pages from NDL Search for a book found in openBD
@@ -208,6 +219,14 @@ class NDLSearchResult {
       coverUrl: coverUrl ?? other.coverUrl,
       isbn: isbn ?? other.isbn,
       series: series ?? other.series,
+      titleReading: titleReading ?? other.titleReading,
+      authorReading: authorReading ?? other.authorReading,
+      // a day is better than a month
+      publicationDate:
+          (other.publicationDate?.length ?? 0) > (publicationDate?.length ?? 0)
+              ? other.publicationDate
+              : publicationDate,
+      description: description ?? other.description,
     );
   }
 
@@ -251,8 +270,64 @@ class NDLSearchResult {
       pages: pages != null ? int.tryParse(pages.group(1)!) : null,
       isbn: isbn,
       series: text('seriesTitle', _dcndlNamespace),
+      titleReading: formatTitleReading(
+        text('titleTranscription', _dcndlNamespace),
+      ),
+      authorReading: formatAuthorReading(
+        text('creatorTranscription', _dcndlNamespace),
+      ),
+      publicationDate: formatPublicationDate(
+        text('issued', _dctermsNamespace) ?? text('date', _dcNamespace),
+      ),
     );
   }
+}
+
+/// "トキ ノ ニジ : サブタイトル" to "トキノニジ" (the reading of the title
+/// without the subtitle, without spaces)
+String? formatTitleReading(String? reading) {
+  if (reading == null) return null;
+
+  final separator = reading.indexOf(' : ');
+  final title = separator == -1 ? reading : reading.substring(0, separator);
+  final result = title.replaceAll(RegExp(r'[\s\u3000]'), '');
+
+  return result.isNotEmpty ? result : null;
+}
+
+/// "オダ, エイイチロウ, 1975-" or "ヨシナガ，ナオ" to "オダエイイチロウ"
+String? formatAuthorReading(String? reading) {
+  if (reading == null) return null;
+
+  final result = formatNDLCreator(reading.replaceAll('，', ','))
+      .replaceAll(RegExp(r'[\s\u3000]'), '');
+
+  return result.isNotEmpty ? result : null;
+}
+
+/// NDL Search "2024.10" or "2024.10.5", openBD "202410" or "20240105"
+/// to "2024-10" or "2024-10-05"
+String? formatPublicationDate(String? date) {
+  if (date == null) return null;
+
+  final match = RegExp(r'(\d{4})(?:[.\-/]?(\d{1,2})(?:[.\-/]?(\d{1,2}))?)?')
+      .firstMatch(date);
+  if (match == null) return null;
+
+  String pad(String part) => part.padLeft(2, '0');
+
+  // openBD has e.g. "202410" for a month and "20241000" without a day
+  final month = match.group(2);
+  final day = match.group(3);
+  final hasMonth =
+      month != null && int.parse(month) >= 1 && int.parse(month) <= 12;
+  final hasDay = hasMonth && day != null && int.parse(day) >= 1;
+
+  return [
+    match.group(1)!,
+    if (hasMonth) pad(month),
+    if (hasDay) pad(day),
+  ].join('-');
 }
 
 /// Converts an NDL authority heading like "夏目, 漱石, 1867-1916"

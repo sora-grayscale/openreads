@@ -366,6 +366,20 @@ class _AddBookScreenState extends State<AddBookScreen> {
     fillIfEmpty(_pagesCtrl, details.pages);
     fillIfEmpty(_publisherCtrl, details.publisher);
     fillIfEmpty(_pubYearCtrl, details.publicationYear);
+    fillIfEmpty(_descriptionCtrl, details.description);
+
+    // details that aren't edited on this screen
+    final cubit = context.read<EditBookCubit>();
+    final book = cubit.state;
+    final date = book.publicationDate;
+    final detailsDate = details.publicationDate;
+    cubit.setBook(book.copyWith(
+      titleReading: book.titleReading ?? details.titleReading,
+      authorReading: book.authorReading ?? details.authorReading,
+      label: book.label ?? details.series,
+      publicationDate:
+          (detailsDate?.length ?? 0) > (date?.length ?? 0) ? detailsDate : date,
+    ));
   }
 
   void _downloadWork() async {

@@ -36,6 +36,15 @@ class Book {
   DateTime dateAdded;
   DateTime dateModified;
 
+  // Openreads JA: the readings (kana) of the title and the author for
+  // sorting in 五十音 order and searching with hiragana, the label
+  // (e.g. "ジャンプ・コミックス") and the release date ("2024-04-15",
+  // "2024-04" or "2024"). Openreads ignores them in backups.
+  String? titleReading;
+  String? authorReading;
+  String? label;
+  String? publicationDate;
+
   // the series and volume found in the title, e.g. "One piece 巻1"
   late final SeriesInfo seriesInfo = parseSeriesInfo(
     title: title,
@@ -68,6 +77,10 @@ class Book {
     required this.readings,
     required this.dateAdded,
     required this.dateModified,
+    this.titleReading,
+    this.authorReading,
+    this.label,
+    this.publicationDate,
   });
 
   factory Book.empty({
@@ -132,6 +145,10 @@ class Book {
       dateModified: json['date_modified'] != null
           ? DateTime.parse(json['date_modified'])
           : DateTime.now(),
+      titleReading: json['title_reading'],
+      authorReading: json['author_reading'],
+      label: json['label'],
+      publicationDate: json['publication_date'],
     );
   }
 
@@ -160,6 +177,10 @@ class Book {
     List<Reading>? readings,
     DateTime? dateAdded,
     DateTime? dateModified,
+    String? titleReading,
+    String? authorReading,
+    String? label,
+    String? publicationDate,
   }) {
     return Book(
       id: this.id ?? id,
@@ -186,6 +207,10 @@ class Book {
       readings: readings ?? this.readings,
       dateAdded: dateAdded ?? this.dateAdded,
       dateModified: dateModified ?? this.dateModified,
+      titleReading: titleReading ?? this.titleReading,
+      authorReading: authorReading ?? this.authorReading,
+      label: label ?? this.label,
+      publicationDate: publicationDate ?? this.publicationDate,
     );
   }
 
@@ -215,6 +240,10 @@ class Book {
       readings: readings,
       dateAdded: dateAdded,
       dateModified: dateModified,
+      titleReading: titleReading,
+      authorReading: authorReading,
+      label: label,
+      publicationDate: publicationDate,
     );
   }
 
@@ -308,6 +337,10 @@ class Book {
       'readings': readings.map((reading) => reading.toString()).join(';'),
       'date_added': dateAdded.toIso8601String(),
       'date_modified': dateModified.toIso8601String(),
+      'title_reading': titleReading,
+      'author_reading': authorReading,
+      'label': label,
+      'publication_date': publicationDate,
     };
   }
 

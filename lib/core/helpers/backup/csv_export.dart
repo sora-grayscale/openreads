@@ -106,6 +106,11 @@ class CSVExport {
         ('readings'),
         ('date_added'),
         ('date_modified'),
+        // Openreads JA, Openreads ignores them
+        ('title_reading'),
+        ('author_reading'),
+        ('label'),
+        ('publication_date'),
       ];
 
       rows.add(firstRow);
@@ -157,6 +162,10 @@ class CSVExport {
         );
         newRow.add(book.dateAdded.toIso8601String());
         newRow.add(book.dateModified.toIso8601String());
+        newRow.add(book.titleReading ?? '');
+        newRow.add(book.authorReading ?? '');
+        newRow.add(book.label ?? '');
+        newRow.add(book.publicationDate ?? '');
 
         rows.add(newRow);
       }

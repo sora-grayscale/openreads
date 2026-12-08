@@ -202,6 +202,11 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       tags: defaultTags.isNotEmpty ? defaultTags.join('|||||') : null,
       dateAdded: addDate,
       dateModified: addDate,
+      description: result.description,
+      titleReading: result.titleReading,
+      authorReading: result.authorReading,
+      label: result.series,
+      publicationDate: result.publicationDate,
     );
 
     context.read<EditBookCubit>().setBook(book);

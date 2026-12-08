@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:openreads/database/ja_columns.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:xdg_directories/xdg_directories.dart';
 
@@ -64,6 +65,8 @@ class DatabaseProvider {
             "date_modified TEXT "
             ")");
       },
+      // called after onCreate and onUpgrade
+      onOpen: addJaBookColumns,
       onUpgrade: (Database db, int oldVersion, int newVersion) async {
         if (newVersion > oldVersion) {
           var batch = db.batch();

@@ -130,6 +130,33 @@ void main() {
 
       // the NDL record has the publication year, openBD's doesn't
       expect(result.book?.publicationYear, 2024);
+      expect(result.book?.titleReading, 'トキノニジ');
+    });
+
+    test('adds openBD details to the NDL Search record', () async {
+      final result = await service(
+        ndl: _respondAfter(_fast, ndlFound),
+        openBD: _respondAfter(
+          _fast,
+          () => _ok(jsonEncode([
+            for (final record in jsonDecode(_fixture('openbd.json')))
+              if (record?['summary']?['isbn'] == '9784163919072')
+                {
+                  ...record,
+                  'summary': {
+                    ...record['summary'],
+                    'cover': 'https://cover.openbd.jp/9784163919072.jpg',
+                  },
+                },
+          ])),
+        ),
+      ).lookupISBN(isbn: '9784163919072');
+
+      expect(result.book?.pages, 229);
+      expect(
+        result.book?.coverUrl,
+        'https://cover.openbd.jp/9784163919072.jpg',
+      );
     });
 
     test('uses openBD when NDL Search is slow', () async {

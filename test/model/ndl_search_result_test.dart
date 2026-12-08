@@ -1,5 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openreads/model/ndl_search_result.dart';
+import 'package:openreads/model/openbd_result.dart';
+
+String _fixture(String name) => File('test/fixtures/$name').readAsStringSync();
 
 void main() {
   group('mergedWith', () {
@@ -32,6 +37,72 @@ void main() {
           NDLSearchResult(title: 'One piece', subtitle: '巻1', authors: []);
 
       expect(openBD.mergedWith(ndl).subtitle, null);
+    });
+  });
+
+  group('readings and dates', () {
+    test('formatTitleReading', () {
+      expect(formatTitleReading('トキ ノ ニジ'), 'トキノニジ');
+      expect(formatTitleReading('ジカン　ノ　ニジ'), 'ジカンノニジ');
+      expect(formatTitleReading('ホンカク ミステリ : サブ'), 'ホンカクミステリ');
+      expect(formatTitleReading(' '), null);
+    });
+
+    test('formatAuthorReading', () {
+      expect(formatAuthorReading('オダ, エイイチロウ, 1975-'), 'オダエイイチロウ');
+      expect(formatAuthorReading('ヨシナガ，ナオ'), 'ヨシナガナオ');
+    });
+
+    test('formatPublicationDate', () {
+      expect(formatPublicationDate('2024.10'), '2024-10');
+      expect(formatPublicationDate('2024.1.5'), '2024-01-05');
+      expect(formatPublicationDate('199712'), '1997-12');
+      expect(formatPublicationDate('20260415'), '2026-04-15');
+      expect(formatPublicationDate('2026'), '2026');
+      expect(formatPublicationDate(''), null);
+    });
+
+    test('are read from NDL Search', () {
+      final book = ndlSearchResultFromXml(
+        _fixture('ndl_isbn13_record.xml'),
+        isbn: '9784163919072',
+      )!;
+
+      expect(book.titleReading, 'トキノニジ');
+      expect(book.authorReading, 'ヨシナガナオ');
+      expect(book.publicationDate, '2024-10');
+      expect(book.series, '紅雲町珈琲屋こよみ');
+    });
+
+    test('are read from openBD', () {
+      final json = _fixture('openbd.json');
+
+      final novel = openBDResultFromJson(json, isbn: '9784163919072')!;
+      expect(novel.titleReading, 'ジカンノニジ');
+      expect(novel.authorReading, 'ヨシナガナオ');
+      expect(novel.series, '紅雲町珈琲屋こよみ');
+      expect(novel.publicationDate, null);
+
+      final manga = openBDResultFromJson(json, isbn: '4-08-872509-3')!;
+      expect(manga.series, 'ジャンプ・コミックス');
+      expect(manga.publicationDate, '1997-12');
+      // the only text is the table of contents
+      expect(manga.description, null);
+    });
+
+    test('mergedWith keeps the more exact date', () {
+      final month = NDLSearchResult(
+        title: 't',
+        authors: [],
+        publicationDate: '2026-04',
+      );
+      final day = NDLSearchResult(
+        title: 't',
+        authors: [],
+        publicationDate: '2026-04-15',
+      );
+      expect(month.mergedWith(day).publicationDate, '2026-04-15');
+      expect(day.mergedWith(month).publicationDate, '2026-04-15');
     });
   });
 }

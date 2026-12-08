@@ -62,6 +62,25 @@ NDLSearchResult _fromRecord(Map record, Map summary) {
       .map((e) => int.tryParse('${e?['ExtentValue'] ?? ''}'))
       .whereType<int>();
 
+  final contributors = _list(details?['Contributor']);
+
+  // 03 is the description, 02 a short one (04 is the table of contents)
+  final texts = _list(_map(onix?['CollateralDetail'])?['TextContent'])
+      .map((e) => _map(e))
+      .whereType<Map>();
+  String? textOfType(String type) {
+    for (final text in texts) {
+      final value = _text(text['Text']);
+      if (text['TextType'] == type && value != null) return value;
+    }
+    return null;
+  }
+
+  final description = textOfType('03') ?? textOfType('02');
+
+  // e.g. "紅雲町珈琲屋こよみ :"
+  final series = _text(summary['series'])?.replaceFirst(RegExp(r'\s*:$'), '');
+
   return NDLSearchResult(
     title: title,
     subtitle: subtitleParts.isNotEmpty ? subtitleParts.join(' ') : null,
@@ -70,6 +89,18 @@ NDLSearchResult _fromRecord(Map record, Map summary) {
     publicationYear: year != null ? int.parse(year.group(0)!) : null,
     pages: pages.isNotEmpty ? pages.first : null,
     coverUrl: _text(summary['cover']),
+    series: series != null && series.isNotEmpty ? series : null,
+    titleReading: formatTitleReading(
+      _text(_map(titleElement?['TitleText'])?['collationkey']),
+    ),
+    authorReading: formatAuthorReading(
+      contributors.isNotEmpty
+          ? _text(
+              _map(_map(contributors.first)?['PersonName'])?['collationkey'])
+          : null,
+    ),
+    publicationDate: formatPublicationDate(_text(summary['pubdate'])),
+    description: description,
   );
 }
 

@@ -122,6 +122,11 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
           tags: defaultTags.isNotEmpty ? defaultTags.join('|||||') : null,
           dateAdded: addDate,
           dateModified: addDate,
+          description: scanned.result!.description,
+          titleReading: scanned.result!.titleReading,
+          authorReading: scanned.result!.authorReading,
+          label: scanned.result!.series,
+          publicationDate: scanned.result!.publicationDate,
         ),
     ];
 

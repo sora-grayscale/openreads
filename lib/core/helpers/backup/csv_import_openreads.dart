@@ -118,12 +118,29 @@ class CSVImportOpenreads {
         readings: _getReadingDates(i, csv),
         dateAdded: _getDate(i, csv, 'date_added') ?? DateTime.now(),
         dateModified: _getDate(i, csv, 'date_modified') ?? DateTime.now(),
+        titleReading: _getOptionalField(i, csv, 'title_reading'),
+        authorReading: _getOptionalField(i, csv, 'author_reading'),
+        label: _getOptionalField(i, csv, 'label'),
+        publicationDate: _getOptionalField(i, csv, 'publication_date'),
       );
     } catch (e) {
       BackupGeneral.showInfoSnackbar(e.toString());
 
       return null;
     }
+  }
+
+  // Openreads JA columns, which CSV files of Openreads don't have
+  static String? _getOptionalField(
+    int i,
+    List<List<dynamic>> csv,
+    String field,
+  ) {
+    final index = csv[0].indexOf(field);
+    if (index == -1 || index >= csv[i].length) return null;
+
+    final value = csv[i][index].toString();
+    return value.isNotEmpty ? value : null;
   }
 
   static String? _getISBN(int i, List<List<dynamic>> csv) {

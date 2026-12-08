@@ -57,6 +57,7 @@ class JapaneseBookService {
     OpenBDService? openBD,
     this.ndlPreferredWithin = const Duration(seconds: 3),
     this.detailsRetryDelay = const Duration(seconds: 5),
+    this.openBDWaitedFor = const Duration(seconds: 2),
   })  : _ndlSearch = ndlSearch ?? NDLSearchService(),
         _openBD = openBD ?? OpenBDService();
 
@@ -70,6 +71,9 @@ class JapaneseBookService {
   // e.g. when it limited requests for a moment
   final Duration detailsRetryDelay;
 
+  // how long to wait for openBD after NDL Search found the book
+  final Duration openBDWaitedFor;
+
   Future<BookLookupResult> lookupISBN({required String isbn}) async {
     final ndlFuture = _ndlSearch.lookupISBN(isbn: isbn);
     final openBDFuture = _openBD.getBookByISBN(isbn: isbn);
@@ -82,7 +86,17 @@ class JapaneseBookService {
     }
 
     final ndlBook = ndlResult?.book;
-    if (ndlBook != null) return BookLookupResult.found(ndlBook);
+    if (ndlBook != null) {
+      // openBD adds e.g. the description and the cover, it usually has
+      // answered by now
+      final openBDBook = await openBDFuture.timeout(
+        openBDWaitedFor,
+        onTimeout: () => null,
+      );
+      return BookLookupResult.found(
+        openBDBook != null ? ndlBook.mergedWith(openBDBook) : ndlBook,
+      );
+    }
 
     final openBDBook = await openBDFuture;
     if (openBDBook != null) {
