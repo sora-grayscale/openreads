@@ -114,6 +114,7 @@ void main() {
           ndlSearch: _ndl(ndl),
           openBD: _openBD(openBD),
           ndlPreferredWithin: const Duration(milliseconds: 100),
+          detailsRetryDelay: const Duration(milliseconds: 10),
         );
 
     http.Response ndlFound() => _ok(_fixture('ndl_isbn13_record.xml'));
@@ -141,6 +142,37 @@ void main() {
       expect(result.book?.title, '時間の虹');
       expect(result.book?.publicationYear, null);
       expect(stopwatch.elapsed, lessThan(_slow));
+
+      // NDL Search still adds the details openBD doesn't have
+      final details = await result.moreDetails;
+      expect(details?.pages, 229);
+      expect(details?.publicationYear, 2024);
+    });
+
+    test('asks NDL Search again for details after it failed', () async {
+      var ndlRequests = 0;
+      final result = await service(
+        ndl: MockClient((_) async {
+          ndlRequests++;
+          // the first lookup and its retry are limited, the next one works
+          return ndlRequests <= 2 ? http.Response('', 429) : ndlFound();
+        }),
+        openBD: _respondAfter(_fast, openBDFound),
+      ).lookupISBN(isbn: '9784163919072');
+
+      expect(result.book?.pages, null);
+      expect((await result.moreDetails)?.pages, 229);
+      expect(ndlRequests, 3);
+    });
+
+    test('has no more details when NDL Search answered quickly', () async {
+      final result = await service(
+        ndl: _respondAfter(_fast, ndlNotFound),
+        openBD: _respondAfter(_fast, openBDFound),
+      ).lookupISBN(isbn: '9784163919072');
+
+      expect(result.book?.title, '時間の虹');
+      expect(result.moreDetails, null);
     });
 
     test('waits for NDL Search when openBD has no book', () async {

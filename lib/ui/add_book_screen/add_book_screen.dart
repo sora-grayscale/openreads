@@ -22,6 +22,7 @@ import 'package:openreads/model/reading.dart';
 import 'package:openreads/resources/open_library_service.dart';
 import 'package:openreads/main.dart';
 import 'package:openreads/model/book.dart';
+import 'package:openreads/model/ndl_search_result.dart';
 import 'package:openreads/ui/add_book_screen/widgets/cover_view_edit.dart';
 import 'package:openreads/ui/add_book_screen/widgets/widgets.dart';
 import 'package:openreads/ui/barcode_scanner_screen/barcode_scanner_screen.dart';
@@ -37,6 +38,7 @@ class AddBookScreen extends StatefulWidget {
     this.duplicatingBook = false,
     this.coverOpenLibraryID,
     this.coverUrls,
+    this.moreDetails,
     this.work,
   });
 
@@ -48,6 +50,8 @@ class AddBookScreen extends StatefulWidget {
   // used instead of coverOpenLibraryID when the book has no Open Library ID,
   // the first one that has a cover is used
   final List<String>? coverUrls;
+  // details from a slower source, used for the fields that are still empty
+  final Future<NDLSearchResult?>? moreDetails;
   final String? work;
 
   @override
@@ -71,6 +75,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
   final _animDuration = const Duration(milliseconds: 250);
 
   bool _isCoverDownloading = false;
+  late bool _isLoadingMoreDetails = widget.moreDetails != null;
 
   static const String coverBaseUrl = 'https://covers.openlibrary.org/';
   late final List<String> coverUrls = widget.coverUrls ??
@@ -301,6 +306,32 @@ class _AddBookScreenState extends State<AddBookScreen> {
     });
   }
 
+  void _addMoreDetails() async {
+    final details = await widget.moreDetails;
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingMoreDetails = false;
+    });
+    if (details == null) return;
+
+    void fillIfEmpty(TextEditingController controller, Object? value) {
+      if (controller.text.trim().isEmpty && value != null) {
+        controller.text = value.toString();
+      }
+    }
+
+    // the user may have typed something in the meantime, which is kept
+    // openBD titles can already have the volume, e.g. "One piece 巻1"
+    final subtitle = details.subtitle;
+    if (subtitle != null && !_titleCtrl.text.contains(subtitle)) {
+      fillIfEmpty(_subtitleCtrl, subtitle);
+    }
+    fillIfEmpty(_pagesCtrl, details.pages);
+    fillIfEmpty(_publisherCtrl, details.publisher);
+    fillIfEmpty(_pubYearCtrl, details.publicationYear);
+  }
+
   void _downloadWork() async {
     if (widget.work != null) {
       final openLibraryWork = await OpenLibraryService().getWork(widget.work!);
@@ -418,6 +449,10 @@ class _AddBookScreenState extends State<AddBookScreen> {
 
       if (widget.fromOpenLibrary) {
         _downloadWork();
+      }
+
+      if (widget.moreDetails != null) {
+        _addMoreDetails();
       }
     }
   }
@@ -612,6 +647,27 @@ class _AddBookScreenState extends State<AddBookScreen> {
                     ),
                   ],
                 ),
+                // saving now would leave e.g. the number of pages empty
+                if (_isLoadingMoreDetails)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(15, 5, 10, 0),
+                    child: Row(
+                      children: [
+                        const SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            LocaleKeys.loading_more_book_details.tr(),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 10),
                 BookTextField(
                   controller: _descriptionCtrl,

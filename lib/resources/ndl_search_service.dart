@@ -5,15 +5,21 @@ import 'package:openreads/model/ndl_search_result.dart';
 
 /// Result of a lookup that tells "not found" apart from "can't be reached".
 class BookLookupResult {
-  const BookLookupResult.found(NDLSearchResult this.book) : failed = false;
+  const BookLookupResult.found(NDLSearchResult this.book, {this.moreDetails})
+      : failed = false;
   const BookLookupResult.notFound()
       : book = null,
+        moreDetails = null,
         failed = false;
   const BookLookupResult.failed()
       : book = null,
+        moreDetails = null,
         failed = true;
 
   final NDLSearchResult? book;
+
+  // a slower source that may still add e.g. the number of pages to the book
+  final Future<NDLSearchResult?>? moreDetails;
 
   // timeout, no connection, limited requests or an unexpected response
   final bool failed;

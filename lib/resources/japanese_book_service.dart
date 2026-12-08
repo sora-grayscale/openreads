@@ -56,6 +56,7 @@ class JapaneseBookService {
     NDLSearchService? ndlSearch,
     OpenBDService? openBD,
     this.ndlPreferredWithin = const Duration(seconds: 3),
+    this.detailsRetryDelay = const Duration(seconds: 5),
   })  : _ndlSearch = ndlSearch ?? NDLSearchService(),
         _openBD = openBD ?? OpenBDService();
 
@@ -64,6 +65,10 @@ class JapaneseBookService {
 
   // how long to wait for NDL Search before using openBD
   final Duration ndlPreferredWithin;
+
+  // NDL Search is asked once more for the details after it failed,
+  // e.g. when it limited requests for a moment
+  final Duration detailsRetryDelay;
 
   Future<BookLookupResult> lookupISBN({required String isbn}) async {
     final ndlFuture = _ndlSearch.lookupISBN(isbn: isbn);
@@ -80,8 +85,31 @@ class JapaneseBookService {
     if (ndlBook != null) return BookLookupResult.found(ndlBook);
 
     final openBDBook = await openBDFuture;
-    if (openBDBook != null) return BookLookupResult.found(openBDBook);
+    if (openBDBook != null) {
+      return BookLookupResult.found(
+        openBDBook,
+        // openBD often has no page counts, NDL Search may add them later
+        // (unless it already answered that it doesn't have the book)
+        moreDetails: ndlResult == null || ndlResult.failed
+            ? _detailsFromNDL(
+                isbn,
+                ndlResult != null ? Future.value(ndlResult) : ndlFuture,
+              )
+            : null,
+      );
+    }
 
     return ndlResult ?? await ndlFuture;
+  }
+
+  Future<NDLSearchResult?> _detailsFromNDL(
+    String isbn,
+    Future<BookLookupResult> firstLookup,
+  ) async {
+    final first = await firstLookup;
+    if (!first.failed) return first.book;
+
+    await Future.delayed(detailsRetryDelay);
+    return (await _ndlSearch.lookupISBN(isbn: isbn)).book;
   }
 }

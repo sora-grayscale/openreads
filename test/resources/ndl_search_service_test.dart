@@ -37,11 +37,29 @@ void main() {
     });
   });
 
+  test('isISBN checks the check digit', () {
+    expect(isISBN('9784163919072'), true);
+    expect(isISBN('978-4-16-391907-2'), true);
+    expect(isISBN('978 4 16 391907 2'), true);
+    expect(isISBN('4101010013'), true);
+    // typed with a Japanese keyboard
+    expect(isISBN('９７８－４－１６－３９１９０７－２'), true);
+    expect(isISBN('978ー4ー16ー391907ー2'), true);
+    expect(isISBN('080442957X'), true);
+
+    expect(isISBN('9784163919073'), false); // wrong check digit
+    expect(isISBN('1234567890123'), false); // not 978 or 979
+    expect(isISBN('4101010014'), false);
+    expect(isISBN('夏目漱石'), false);
+    expect(isISBN('1984'), false);
+  });
+
   test('normalizeISBN converts ISBN-10 to ISBN-13', () {
     expect(normalizeISBN('4-10-101001-3'), '9784101010014');
     expect(normalizeISBN('080442957X'), '9780804429573');
     expect(normalizeISBN('978-4-16-391907-2'), '9784163919072');
     expect(normalizeISBN('12345'), null);
+    expect(normalizeISBN('４１０１０１００１３'), '9784101010014');
   });
 
   group('formatNDLCreator', () {

@@ -313,5 +313,6 @@
     "try_again": "Try again",
     "japanese_book_search_failed": "Could not reach NDL Search",
     "japanese_book_search_failed_description": "Open Library often has only romanized titles of Japanese books. NDL Search may limit requests for a moment, so trying again usually works.",
-    "search_open_library": "Search Open Library"
+    "search_open_library": "Search Open Library",
+    "loading_more_book_details": "Getting the number of pages and other details from NDL Search…"
 }

@@ -318,4 +318,5 @@ abstract class LocaleKeys {
   static const japanese_book_search_failed_description =
       'japanese_book_search_failed_description';
   static const search_open_library = 'search_open_library';
+  static const loading_more_book_details = 'loading_more_book_details';
 }

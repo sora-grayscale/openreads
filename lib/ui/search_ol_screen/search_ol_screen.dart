@@ -56,6 +56,9 @@ class _SearchOLScreenState extends State<SearchOLScreen>
   int? numberOfResults;
   int searchTimestamp = 0;
 
+  // a newer search makes the results of a slower ISBN lookup obsolete
+  int _isbnSearchId = 0;
+
   bool searchActivated = false;
   bool _searchingISBN = false;
   bool _searchingISBNError = false;
@@ -161,6 +164,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
   void _saveNDLResult({
     required NDLSearchResult result,
     required String isbn,
+    Future<NDLSearchResult?>? moreDetails,
   }) {
     final defaultBookFormat = context.read<DefaultBooksFormatCubit>().state;
     final defaultTags = context.read<DefaultBookTagsCubit>().state;
@@ -197,6 +201,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
             OpenBDService.getHanmotoCoverUrl(isbn),
             OpenLibraryService.getCoverUrlByISBN(isbn),
           ],
+          moreDetails: moreDetails,
         ),
       ),
     );
@@ -271,9 +276,15 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       searchActivated = true;
     });
 
-    if (context.read<OpenLibrarySearchBloc>().state is OpenLibrarySearchISBN) {
-      final isbn = _searchController.text.replaceAll('-', '').trim();
-      _searchByISBN(isbn);
+    _isbnSearchId++;
+
+    // an ISBN typed in another search type is also looked up as an ISBN,
+    // so Japanese books are found in NDL Search and openBD
+    // (the search type is kept, so the next title isn't searched as an ISBN)
+    final text = _searchController.text;
+    if (context.read<OpenLibrarySearchBloc>().state is OpenLibrarySearchISBN ||
+        isISBN(text)) {
+      _searchByISBN(normalizeISBN(text) ?? text.replaceAll('-', '').trim());
     } else {
       _searchTerm = _searchController.text;
 
@@ -282,6 +293,9 @@ class _SearchOLScreenState extends State<SearchOLScreen>
   }
 
   void _searchByISBN(String isbn) async {
+    final searchId = ++_isbnSearchId;
+    bool isObsolete() => !mounted || searchId != _isbnSearchId;
+
     setState(() {
       _searchingISBNError = false;
       _searchingISBN = true;
@@ -291,7 +305,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     // Open Library, which is searched as before if they don't have the book
     if (NDLSearchService.isJapaneseISBN(isbn)) {
       final lookup = await JapaneseBookService().lookupISBN(isbn: isbn);
-      if (!mounted) return;
+      if (isObsolete()) return;
 
       final book = lookup.book;
       if (book != null) {
@@ -299,7 +313,11 @@ class _SearchOLScreenState extends State<SearchOLScreen>
           searchActivated = false;
         });
 
-        _saveNDLResult(result: book, isbn: isbn);
+        _saveNDLResult(
+          result: book,
+          isbn: isbn,
+          moreDetails: lookup.moreDetails,
+        );
         return;
       }
 
@@ -307,7 +325,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       // so it's only used if the user wants to
       if (lookup.failed) {
         final choice = await _askWhenJapaneseSearchFailed();
-        if (!mounted) return;
+        if (isObsolete()) return;
 
         if (choice == _JapaneseSearchFailedChoice.tryAgain) {
           _searchByISBN(isbn);
@@ -328,7 +346,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     } catch (error) {
       // no connection, shown as no results
     }
-    if (!mounted) return;
+    if (isObsolete()) return;
 
     final authorKeys = List<String>.empty(growable: true);
     for (final author in edition?.authors ?? []) {
@@ -356,6 +374,8 @@ class _SearchOLScreenState extends State<SearchOLScreen>
         authors.add(authorResult!.name!);
       }
     }
+
+    if (isObsolete()) return;
 
     if (edition != null) {
       setState(() {
@@ -461,7 +481,9 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       title: searchType == OLSearchType.title ? _searchController.text : '',
       author: searchType == OLSearchType.author ? _searchController.text : '',
       status: widget.status,
-      isbn: searchType == OLSearchType.isbn ? _searchController.text : null,
+      isbn: searchType == OLSearchType.isbn || isISBN(_searchController.text)
+          ? normalizeISBN(_searchController.text) ?? _searchController.text
+          : null,
       bookFormat: defaultBookFormat,
       readings: List<Reading>.empty(growable: true),
       tags: defaultTags.isNotEmpty ? defaultTags.join('|||||') : null,
