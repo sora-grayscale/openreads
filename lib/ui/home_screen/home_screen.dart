@@ -21,6 +21,7 @@ import 'package:openreads/model/book.dart';
 import 'package:openreads/ui/add_book_screen/add_book_screen.dart';
 import 'package:openreads/ui/books_screen/books_screen.dart';
 import 'package:openreads/ui/display_screen/display_screen.dart';
+import 'package:openreads/ui/library_check_screen/library_check_screen.dart';
 import 'package:openreads/ui/search_ol_screen/search_ol_screen.dart';
 import 'package:openreads/ui/search_page/search_page.dart';
 import 'package:openreads/ui/settings_screen/settings_screen.dart';
@@ -136,6 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
             addManually: _addBookManually,
             searchInOpenLibrary: _searchInOpenLibrary,
             scanBarcode: _scanBarcode,
+            checkLibrary: _checkLibrary,
           );
         },
       );
@@ -148,6 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
             addManually: _addBookManually,
             searchInOpenLibrary: _searchInOpenLibrary,
             scanBarcode: _scanBarcode,
+            checkLibrary: _checkLibrary,
           );
         },
       );
@@ -202,6 +205,22 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (context) => SearchOLScreen(
           scan: true,
+          status: _getStatusForNewBook(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _checkLibrary() async {
+    Navigator.pop(context);
+    await Future.delayed(const Duration(milliseconds: 100));
+    if (!mounted) return;
+
+    _setEmptyBookForEditScreen();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => LibraryCheckScreen(
           status: _getStatusForNewBook(),
         ),
       ),

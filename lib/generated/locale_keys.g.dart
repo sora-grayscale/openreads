@@ -328,4 +328,13 @@ abstract class LocaleKeys {
   static const series_next_volume = 'series_next_volume';
   static const series_next_volume_not_owned = 'series_next_volume_not_owned';
   static const series_missing_volumes = 'series_missing_volumes';
+  static const book_already_in_library = 'book_already_in_library';
+  static const add_anyway = 'add_anyway';
+  static const check_library = 'check_library';
+  static const check_library_hint = 'check_library_hint';
+  static const in_library = 'in_library';
+  static const not_in_library = 'not_in_library';
+  static const looking_up_book = 'looking_up_book';
+  static const book_details_not_found = 'book_details_not_found';
+  static const series_volumes_in_library = 'series_volumes_in_library';
 }

@@ -323,5 +323,14 @@
     "series_read_up_to": "Read up to volume {}",
     "series_next_volume": "Next: volume {}",
     "series_next_volume_not_owned": "Next: volume {} (not in your library)",
-    "series_missing_volumes": "Missing volumes: {}"
+    "series_missing_volumes": "Missing volumes: {}",
+    "book_already_in_library": "Already in your library",
+    "add_anyway": "Add anyway",
+    "check_library": "Check if you have a book",
+    "check_library_hint": "Scan the barcode of a book to see if it's in your library.",
+    "in_library": "In your library",
+    "not_in_library": "Not in your library",
+    "looking_up_book": "Looking up the book…",
+    "book_details_not_found": "no details found",
+    "series_volumes_in_library": "Volumes of this series in your library: {}"
 }

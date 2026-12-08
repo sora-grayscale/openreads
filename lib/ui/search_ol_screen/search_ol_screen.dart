@@ -39,10 +39,14 @@ class SearchOLScreen extends StatefulWidget {
     super.key,
     this.scan = false,
     required this.status,
+    this.isbn,
   });
 
   final bool scan;
   final BookStatus status;
+
+  // an ISBN to look up at once, e.g. of a book scanned to check the library
+  final String? isbn;
 
   @override
   State<SearchOLScreen> createState() => _SearchOLScreenState();
@@ -510,17 +514,19 @@ class _SearchOLScreenState extends State<SearchOLScreen>
 
     if (!mounted) return;
 
-    if (isbn != null) {
-      setState(() {
-        _searchingISBNError = false;
-        searchActivated = true;
-        _searchController.text = isbn;
-      });
+    if (isbn != null) _searchISBN(isbn);
+  }
 
-      _searchTerm = isbn;
-      // _pagingController.refresh();
-      _searchByISBN(isbn);
-    }
+  void _searchISBN(String isbn) {
+    setState(() {
+      _searchingISBNError = false;
+      searchActivated = true;
+      _searchController.text = isbn;
+    });
+
+    _searchTerm = isbn;
+    // _pagingController.refresh();
+    _searchByISBN(isbn);
   }
 
   OLSearchType _getOLSearchTypeEnum(OpenLibrarySearchState state) {
@@ -622,6 +628,16 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     super.initState();
     if (widget.scan) {
       _startScanner();
+    }
+
+    final isbn = widget.isbn;
+    if (isbn != null) {
+      context
+          .read<OpenLibrarySearchBloc>()
+          .add(const OpenLibrarySearchSetISBN());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _searchISBN(isbn);
+      });
     }
   }
 

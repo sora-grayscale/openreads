@@ -12,6 +12,7 @@ import 'package:openreads/core/constants/constants.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/helpers/cross_platform/alert_dialog.dart';
 import 'package:openreads/core/helpers/helpers.dart';
+import 'package:openreads/core/helpers/library_lookup.dart';
 import 'package:openreads/core/themes/app_theme.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 // import 'package:openreads/logic/bloc/pb_sync_bloc/pb_sync_bloc.dart';
@@ -150,6 +151,8 @@ class _AddBookScreenState extends State<AddBookScreen> {
     if (!_validate()) return;
     if (await _checkIfWaitForCoverDownload(context) == true) return;
     if (!mounted) return;
+    if (!await _confirmIfAlreadyInLibrary(book)) return;
+    if (!mounted) return;
 
     Uint8List? cover;
 
@@ -197,6 +200,39 @@ class _AddBookScreenState extends State<AddBookScreen> {
     // context.read<PbSyncBloc>().add(TriggerSyncEvent(booksToSync: [book]));
 
     Navigator.pop(context);
+  }
+
+  // e.g. a book bought twice, or a volume that was already added
+  Future<bool> _confirmIfAlreadyInLibrary(Book book) async {
+    final duplicates = findDuplicates(book, await bookCubit.allBooks.first);
+    if (duplicates.isEmpty || !mounted) return true;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(LocaleKeys.book_already_in_library.tr()),
+        content: Text(
+          duplicates
+              .map((e) => [e.title, e.subtitle]
+                  .whereType<String>()
+                  .where((e) => e.isNotEmpty)
+                  .join(' '))
+              .join('\n'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(LocaleKeys.cancel.tr()),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(LocaleKeys.add_anyway.tr()),
+          ),
+        ],
+      ),
+    );
+
+    return confirmed == true;
   }
 
   Future<bool?> _checkIfWaitForCoverDownload(BuildContext context) {

@@ -142,3 +142,19 @@ class SeriesProgress {
 String formatVolume(double volume) => volume == volume.roundToDouble()
     ? volume.toInt().toString()
     : volume.toString();
+
+/// e.g. "3", "上" or "前編"
+String volumeLabel(SeriesInfo info) {
+  final volume = info.volume;
+  if (volume == null) return '';
+
+  switch (info.kind) {
+    case VolumeKind.upperLower:
+      return volume == 1 ? '上' : (volume == 2 ? '中' : '下');
+    case VolumeKind.firstLast:
+      return volume == 1 ? '前編' : (volume == 2 ? '中編' : '後編');
+    case VolumeKind.number:
+    case null:
+      return formatVolume(volume);
+  }
+}

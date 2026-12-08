@@ -294,5 +294,14 @@
     "series_read_up_to": "{}巻まで読了",
     "series_next_volume": "次は{}巻",
     "series_next_volume_not_owned": "次は{}巻（未登録）",
-    "series_missing_volumes": "抜けている巻：{}"
+    "series_missing_volumes": "抜けている巻：{}",
+    "book_already_in_library": "すでに本棚にあります",
+    "add_anyway": "それでも追加",
+    "check_library": "持っているか確認",
+    "check_library_hint": "本のバーコードを読み取ると、本棚にあるか確認できます。続けて何冊でも読み取れます。",
+    "in_library": "持っています",
+    "not_in_library": "持っていません",
+    "looking_up_book": "書誌を調べています…",
+    "book_details_not_found": "書誌が見つかりませんでした",
+    "series_volumes_in_library": "このシリーズで持っている巻：{}"
 }
