@@ -3,12 +3,16 @@ import 'dart:convert';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:openreads/core/constants/ja_tags.dart';
+import 'package:openreads/core/helpers/reading_stats.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/bloc/challenge_bloc/challenge_bloc.dart';
 import 'package:openreads/logic/bloc/stats_bloc/stats_bloc.dart';
 
 import 'package:openreads/model/book_read_stat.dart';
 import 'package:openreads/model/yearly_challenge.dart';
+import 'package:openreads/ui/finished_books_screen/finished_books_screen.dart';
+import 'package:openreads/ui/similiar_books_screen/similiar_books_screen.dart';
 import 'package:openreads/ui/statistics_screen/widgets/widgets.dart';
 import 'package:openreads/ui/year_summary_screen/year_summary_screen.dart';
 
@@ -155,6 +159,7 @@ class Statistics extends StatelessWidget {
                 _buildShortestBook(context, state, null),
                 _buildFastestRead(context, state, null),
                 _buildSlowestRead(context, state, null),
+                ..._buildTopCounts(context, state, null),
                 const SizedBox(height: 100)
               ],
             ),
@@ -186,6 +191,7 @@ class Statistics extends StatelessWidget {
                       _buildShortestBook(context, state, year),
                       _buildFastestRead(context, state, year),
                       _buildSlowestRead(context, state, year),
+                      ..._buildTopCounts(context, state, year),
                     ],
                   ),
                 ),
@@ -197,6 +203,83 @@ class Statistics extends StatelessWidget {
     }
 
     return tabs;
+  }
+
+  void _openMonth(BuildContext context, int? year, int month) {
+    final locale = context.locale.toString();
+    final date = DateTime(year ?? 2000, month);
+    final name = year != null
+        ? DateFormat.yMMMM(locale).format(date)
+        : DateFormat.MMMM(locale).format(date);
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FinishedBooksScreen(
+          title: LocaleKeys.finished_in_month.tr(args: [name]),
+          year: year,
+          month: month,
+        ),
+      ),
+    );
+  }
+
+  void _openSimilarBooks(BuildContext context, SimiliarBooksScreen screen) {
+    Navigator.push(context, MaterialPageRoute(builder: (context) => screen));
+  }
+
+  // manga and the authors, publishers and tags read the most
+  List<Widget> _buildTopCounts(
+    BuildContext context,
+    StatsLoaded state,
+    int? year,
+  ) {
+    final books = booksFinishedIn(state.finishedBooks, year: year);
+    if (books.isEmpty) return const [];
+
+    final manga = mangaCount(books);
+    final authors = topCounts(books, (e) => [e.author]);
+    final publishers = topCounts(books, (e) => [e.publisher]);
+    final tags = topCounts(books, tagsOf);
+
+    return [
+      if (manga.key > 0)
+        TopCounts(
+          title: LocaleKeys.manga_and_other_books.tr(),
+          ranked: false,
+          counts: [
+            MapEntry(LocaleKeys.manga.tr(), manga.key),
+            MapEntry(LocaleKeys.other_books.tr(), manga.value),
+          ],
+        ),
+      if (authors.isNotEmpty)
+        TopCounts(
+          title: LocaleKeys.top_authors.tr(),
+          counts: authors,
+          onTap: (name) => _openSimilarBooks(
+            context,
+            SimiliarBooksScreen(author: name),
+          ),
+        ),
+      if (publishers.isNotEmpty)
+        TopCounts(
+          title: LocaleKeys.top_publishers.tr(),
+          counts: publishers,
+          onTap: (name) => _openSimilarBooks(
+            context,
+            SimiliarBooksScreen(publisher: name),
+          ),
+        ),
+      if (tags.isNotEmpty)
+        TopCounts(
+          title: LocaleKeys.top_tags.tr(),
+          counts: tags,
+          onTap: (name) => _openSimilarBooks(
+            context,
+            SimiliarBooksScreen(tag: name),
+          ),
+        ),
+    ];
   }
 
   Widget _buildReadingGoal(
@@ -326,6 +409,7 @@ class Statistics extends StatelessWidget {
 
     return ReadStatsByMonth(
       title: LocaleKeys.finished_books_by_month.tr(),
+      onMonthTap: (month) => _openMonth(context, year, month),
       listPaperbackBooks: finishedBooksByMonthPaperbackBooks,
       listHardcoverBooks: finishedBooksByMonthHardcoverBooks,
       listEbooks: finishedBooksByMonthEbooks,
@@ -373,6 +457,7 @@ class Statistics extends StatelessWidget {
 
     return ReadStatsByMonth(
       title: LocaleKeys.finished_pages_by_month.tr(),
+      onMonthTap: (month) => _openMonth(context, year, month),
       listPaperbackBooks: finishedPagesByMonthPaperbackBooks,
       listHardcoverBooks: finishedPagesByMonthHardcoverBooks,
       listEbooks: finishedPagesByMonthEbooks,

@@ -9,7 +9,9 @@ import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/cubit/display_cubit.dart';
 import 'package:openreads/main.dart';
 import 'package:openreads/model/book.dart';
+import 'package:openreads/core/helpers/series_parser.dart';
 import 'package:openreads/ui/books_screen/widgets/widgets.dart';
+import 'package:openreads/ui/series_screen/add_volumes_dialog.dart';
 
 /// All the volumes of a series, of any status, with what's been read
 /// and what's missing
@@ -94,14 +96,40 @@ class SeriesScreen extends StatelessWidget {
           for (final line in lines)
             Text(line, style: Theme.of(context).textTheme.bodyMedium),
           const SizedBox(height: 4),
-          FilterChip(
-            label: Text(LocaleKeys.series_completed.tr()),
-            selected: progress.completed,
-            onSelected: (completed) => _setCompleted(books, completed),
+          Wrap(
+            spacing: 8,
+            children: [
+              FilterChip(
+                label: Text(LocaleKeys.series_completed.tr()),
+                selected: progress.completed,
+                onSelected: (completed) => _setCompleted(books, completed),
+              ),
+              // only for numbered volumes, not for 上・下
+              if (books.any((e) => e.seriesInfo.kind == VolumeKind.number))
+                ActionChip(
+                  avatar: const Icon(Icons.add),
+                  label: Text(LocaleKeys.add_volumes.tr()),
+                  onPressed: () => _addVolumes(context, books),
+                ),
+            ],
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _addVolumes(BuildContext context, List<Book> books) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final added = await showDialog<List<Book>>(
+      context: context,
+      builder: (context) => AddVolumesDialog(seriesBooks: books),
+    );
+    if (added == null || added.isEmpty) return;
+
+    await bookCubit.importAdditionalBooks(added);
+    messenger.showSnackBar(SnackBar(
+      content: Text(LocaleKeys.volumes_added.tr(args: ['${added.length}'])),
+    ));
   }
 
   // kept as a tag on the newest volume, so it's in backups

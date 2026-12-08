@@ -14,6 +14,7 @@ class ReadStatsByMonth extends StatelessWidget {
     required this.listAudiobooks,
     required this.title,
     required this.theme,
+    this.onMonthTap,
   });
 
   final List<int> listPaperbackBooks;
@@ -22,6 +23,9 @@ class ReadStatsByMonth extends StatelessWidget {
   final List<int> listAudiobooks;
   final String title;
   final ThemeData theme;
+
+  // with the month (1-12) of a bar with books
+  final void Function(int month)? onMonthTap;
 
   final List<String> listOfMonthsShort = [
     LocaleKeys.january_short.tr(),
@@ -237,7 +241,15 @@ class ReadStatsByMonth extends StatelessWidget {
               child: BarChart(
                 BarChartData(
                   barTouchData: BarTouchData(
-                    enabled: false,
+                    // the tooltips are always shown as labels
+                    enabled: onMonthTap != null,
+                    handleBuiltInTouches: false,
+                    touchCallback: (event, response) {
+                      final spot = response?.spot;
+                      if (event is! FlTapUpEvent || spot == null) return;
+                      if (spot.touchedRodData.toY <= 0) return;
+                      onMonthTap?.call(spot.touchedBarGroupIndex + 1);
+                    },
                     touchTooltipData: BarTouchTooltipData(
                       getTooltipColor: (_) => Colors.transparent,
                       tooltipPadding: EdgeInsets.zero,

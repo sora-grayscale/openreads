@@ -312,5 +312,17 @@
     "wanted_book": "ほしい本",
     "wanted_book_description": "まだ持っていない本（「ほしい」タグを付けます）",
     "wanted_book_in_library": "ほしい本リストにあります。手に入れたら本の編集で「ほしい本」をオフにしてください。",
-    "series_completed": "完結"
+    "series_completed": "完結",
+    "manga_and_other_books": "マンガとその他の本",
+    "manga": "マンガ",
+    "other_books": "その他の本",
+    "top_authors": "よく読んだ著者",
+    "top_publishers": "よく読んだ出版社",
+    "top_tags": "よく読んだタグ",
+    "finished_in_month": "{}に読み終えた本",
+    "add_volumes": "巻を追加",
+    "add_volumes_from": "何巻から",
+    "add_volumes_to": "何巻まで",
+    "add_volumes_hint": "持っている巻は飛ばします。ほかの巻は ISBN と表紙なしで登録します（最大 {} 冊）。",
+    "volumes_added": "{}冊を登録しました"
 }

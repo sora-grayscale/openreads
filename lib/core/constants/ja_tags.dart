@@ -26,8 +26,12 @@ bool hasTag(Book book, String tag) => tagsOf(book).contains(tag);
 String? tagsWith(Book book, String tag, {required bool added}) {
   final tags = tagsOf(book).where((e) => e != tag).toList();
   if (added) tags.add(tag);
-  return tags.isNotEmpty ? tags.join(_separator) : null;
+  return joinTags(tags);
 }
+
+/// The tags as kept in the database, null for no tags
+String? joinTags(List<String> tags) =>
+    tags.isNotEmpty ? tags.join(_separator) : null;
 
 /// Default tags of a new book, with [mangaTag] for a manga
 String? newBookTags(List<String> defaultTags, {required bool isManga}) {

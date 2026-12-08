@@ -5,3 +5,4 @@ export 'chart_legend_element.dart';
 export 'reading_goal_card.dart';
 export 'share_year_box.dart';
 export 'share_year_button.dart';
+export 'top_counts.dart';

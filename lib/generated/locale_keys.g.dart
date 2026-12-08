@@ -346,4 +346,16 @@ abstract class LocaleKeys {
   static const wanted_book_description = 'wanted_book_description';
   static const wanted_book_in_library = 'wanted_book_in_library';
   static const series_completed = 'series_completed';
+  static const manga_and_other_books = 'manga_and_other_books';
+  static const manga = 'manga';
+  static const other_books = 'other_books';
+  static const top_authors = 'top_authors';
+  static const top_publishers = 'top_publishers';
+  static const top_tags = 'top_tags';
+  static const finished_in_month = 'finished_in_month';
+  static const add_volumes = 'add_volumes';
+  static const add_volumes_from = 'add_volumes_from';
+  static const add_volumes_to = 'add_volumes_to';
+  static const add_volumes_hint = 'add_volumes_hint';
+  static const volumes_added = 'volumes_added';
 }

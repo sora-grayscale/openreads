@@ -341,5 +341,17 @@
     "wanted_book": "Wanted",
     "wanted_book_description": "Not bought yet, adds the tag \"ほしい\"",
     "wanted_book_in_library": "On your wanted list. Turn off \"Wanted\" when you have it.",
-    "series_completed": "Completed"
+    "series_completed": "Completed",
+    "manga_and_other_books": "Manga and other books",
+    "manga": "Manga",
+    "other_books": "Other books",
+    "top_authors": "Most read authors",
+    "top_publishers": "Most read publishers",
+    "top_tags": "Most read tags",
+    "finished_in_month": "Finished in {}",
+    "add_volumes": "Add volumes",
+    "add_volumes_from": "From volume",
+    "add_volumes_to": "To volume",
+    "add_volumes_hint": "Volumes in the library are skipped. The others are added without an ISBN or cover, at most {}.",
+    "volumes_added": "Added {} books"
 }
