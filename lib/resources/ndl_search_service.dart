@@ -32,6 +32,7 @@ class NDLSearchService {
   NDLSearchService({
     Client? client,
     this.timeout = const Duration(seconds: 20),
+    this.searchTimeout = const Duration(seconds: 60),
     this.retryDelay = const Duration(milliseconds: 1500),
   }) : _client = client;
 
@@ -45,6 +46,11 @@ class NDLSearchService {
 
   // the first search of an ISBN can take tens of seconds
   final Duration timeout;
+
+  // keyword searches have no other source to use instead, and NDL Search
+  // keeps working on a search that timed out, so trying again at once is
+  // limited (e.g. the first search of an author took 50 seconds)
+  final Duration searchTimeout;
 
   // NDL Search answers 429 when there are too many requests at once
   final Duration retryDelay;
@@ -65,13 +71,7 @@ class NDLSearchService {
     );
 
     try {
-      var response = await _get(uri);
-
-      // limited requests are usually accepted again after a moment
-      if (response.statusCode == 429) {
-        await Future.delayed(retryDelay);
-        response = await _get(uri);
-      }
+      final response = await _getWithRetry(uri, timeout);
 
       if (response.statusCode != 200) return const BookLookupResult.failed();
 
@@ -89,7 +89,99 @@ class NDLSearchService {
     }
   }
 
-  Future<Response> _get(Uri uri) {
+  /// Japanese keyword search, [page] starts at 1. Returns null if NDL Search
+  /// can't be reached.
+  Future<NDLSearchPage?> search({
+    required String query,
+    required NDLSearchField field,
+    required int page,
+    required int pageSize,
+  }) async {
+    final parameter = field == NDLSearchField.title
+        ? 'title'
+        : field == NDLSearchField.creator
+            ? 'creator'
+            : 'any';
+
+    final uri = Uri.parse(
+      '$baseUrl/api/opensearch?$parameter=${Uri.encodeQueryComponent(query)}'
+      '&dpid=${Uri.encodeComponent(_dataProviders)}&mediatype=books'
+      '&cnt=$pageSize&idx=${(page - 1) * pageSize + 1}',
+    );
+
+    try {
+      final response = await _getWithRetry(uri, searchTimeout);
+      if (response.statusCode != 200) return null;
+
+      final xmlPage = ndlSearchPageFromXml(utf8.decode(response.bodyBytes));
+      final result = NDLSearchPage(
+        totalResults: xmlPage.totalResults,
+        items: xmlPage.items,
+        field: field,
+      );
+
+      return field == NDLSearchField.creator
+          ? result
+          : result.withExactTitlesFirst(query);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// The first page of the general search. NDL Search sorts by title, so
+  /// searching everything at once would show many unrelated books first.
+  /// Instead it shows books with that title, or else books by an author of
+  /// that name (a title search for an author finds books about them),
+  /// or else books whose title has the query, or else books that mention it
+  /// anywhere. The next pages use the field of the returned page.
+  /// Returns null if NDL Search can't be reached.
+  Future<NDLSearchPage?> searchGeneral({
+    required String query,
+    required int pageSize,
+  }) async {
+    // one request at a time, NDL Search limits simultaneous requests
+    final byTitle = await search(
+      query: query,
+      field: NDLSearchField.title,
+      page: 1,
+      pageSize: pageSize,
+    );
+    if (byTitle == null || byTitle.hasExactTitle(query)) return byTitle;
+
+    final byCreator = await search(
+      query: query,
+      field: NDLSearchField.creator,
+      page: 1,
+      pageSize: pageSize,
+    );
+    if (byCreator != null && byCreator.totalResults > 0) return byCreator;
+    if (byTitle.totalResults > 0) return byTitle;
+    if (byCreator == null) return null;
+
+    return search(
+      query: query,
+      field: NDLSearchField.any,
+      page: 1,
+      pageSize: pageSize,
+    );
+  }
+
+  /// Whether the text has Japanese characters (kana or kanji),
+  /// so it's searched in NDL Search instead of Open Library.
+  static bool isJapaneseQuery(String text) =>
+      RegExp(r'[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]').hasMatch(text);
+
+  Future<Response> _getWithRetry(Uri uri, Duration timeout) async {
+    final response = await _get(uri, timeout);
+
+    // limited requests are usually accepted again after a moment
+    if (response.statusCode != 429) return response;
+
+    await Future.delayed(retryDelay);
+    return _get(uri, timeout);
+  }
+
+  Future<Response> _get(Uri uri, Duration timeout) {
     final client = _client;
     return (client != null ? client.get(uri) : get(uri)).timeout(timeout);
   }

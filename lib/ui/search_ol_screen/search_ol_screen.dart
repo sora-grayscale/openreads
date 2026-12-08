@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
@@ -58,6 +59,17 @@ class _SearchOLScreenState extends State<SearchOLScreen>
 
   // a newer search makes the results of a slower ISBN lookup obsolete
   int _isbnSearchId = 0;
+
+  // Japanese keyword searches use NDL Search, its results are shown with
+  // the Open Library list items made from them
+  static const _ndlPageSize = 20;
+  final _ndlResults = Map<OLSearchResultDoc, NDLSearchResult>.identity();
+
+  // the user chose Open Library after NDL Search couldn't be reached
+  String? _openLibrarySearchTerm;
+
+  // the field the first page of a general search found books in
+  NDLSearchField _ndlGeneralSearchField = NDLSearchField.any;
 
   bool searchActivated = false;
   bool _searchingISBN = false;
@@ -163,7 +175,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
 
   void _saveNDLResult({
     required NDLSearchResult result,
-    required String isbn,
+    required String? isbn,
     Future<NDLSearchResult?>? moreDetails,
   }) {
     final defaultBookFormat = context.read<DefaultBooksFormatCubit>().state;
@@ -178,7 +190,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       pages: result.pages,
       publisher: result.publisher,
       publicationYear: result.publicationYear,
-      isbn: normalizeISBN(isbn) ?? isbn,
+      isbn: isbn != null ? normalizeISBN(isbn) ?? isbn : null,
       status: widget.status,
       favourite: false,
       bookFormat: defaultBookFormat,
@@ -198,8 +210,8 @@ class _SearchOLScreenState extends State<SearchOLScreen>
           // of Japanese books and Open Library has some
           coverUrls: [
             if (result.coverUrl != null) result.coverUrl!,
-            OpenBDService.getHanmotoCoverUrl(isbn),
-            OpenLibraryService.getCoverUrlByISBN(isbn),
+            if (isbn != null) OpenBDService.getHanmotoCoverUrl(isbn),
+            if (isbn != null) OpenLibraryService.getCoverUrlByISBN(isbn),
           ],
           moreDetails: moreDetails,
         ),
@@ -239,6 +251,14 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     final searchTimestampSaved = DateTime.now().millisecondsSinceEpoch;
     searchTimestamp = searchTimestampSaved;
 
+    // Open Library often has only romanized titles of Japanese books
+    final searchTerm = _searchTerm;
+    if (searchTerm != null &&
+        searchTerm != _openLibrarySearchTerm &&
+        NDLSearchService.isJapaneseQuery(searchTerm)) {
+      return _fetchNDLPage(pageKey, searchTerm, searchTimestampSaved);
+    }
+
     try {
       if (_searchTerm == null) return [];
 
@@ -266,8 +286,82 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     }
   }
 
+  Future<List<OLSearchResultDoc>> _fetchNDLPage(
+    int pageKey,
+    String searchTerm,
+    int searchTimestampSaved,
+  ) async {
+    // NDL Search returns only the first 500 results
+    final total = numberOfResults;
+    if (pageKey > 1 &&
+        total != null &&
+        (pageKey - 1) * _ndlPageSize >= min(total, 500)) {
+      return [];
+    }
+
+    final searchType = _getOLSearchTypeEnum(
+      context.read<OpenLibrarySearchBloc>().state,
+    );
+    final isGeneral =
+        searchType != OLSearchType.title && searchType != OLSearchType.author;
+    final page = isGeneral && pageKey == 1
+        ? await NDLSearchService().searchGeneral(
+            query: searchTerm,
+            pageSize: _ndlPageSize,
+          )
+        : await NDLSearchService().search(
+            query: searchTerm,
+            field: searchType == OLSearchType.title
+                ? NDLSearchField.title
+                : searchType == OLSearchType.author
+                    ? NDLSearchField.creator
+                    : _ndlGeneralSearchField,
+            page: pageKey,
+            pageSize: _ndlPageSize,
+          );
+
+    // a new search was started in the meantime
+    if (!mounted || searchTimestamp != searchTimestampSaved) return [];
+
+    if (page == null) {
+      // the list shows an error with a button to try again
+      if (pageKey > 1) throw Exception('NDL Search could not be reached');
+
+      final choice = await _askWhenJapaneseSearchFailed();
+      if (!mounted || searchTimestamp != searchTimestampSaved) return [];
+
+      if (choice == _JapaneseSearchFailedChoice.tryAgain) {
+        return _fetchNDLPage(pageKey, searchTerm, searchTimestampSaved);
+      } else if (choice == _JapaneseSearchFailedChoice.searchOpenLibrary) {
+        _openLibrarySearchTerm = searchTerm;
+        return _fetchPage(pageKey);
+      }
+      return [];
+    }
+
+    setState(() {
+      numberOfResults = page.totalResults;
+      if (isGeneral && pageKey == 1) _ndlGeneralSearchField = page.field;
+    });
+
+    return page.items.map((result) {
+      final item = OLSearchResultDoc(
+        title: result.title,
+        subtitle: result.subtitle,
+        authorName: result.authors,
+        firstPublishYear: result.publicationYear,
+        medianPages: result.pages,
+      );
+      _ndlResults[item] = result;
+      return item;
+    }).toList();
+  }
+
   void _startNewSearch() {
     if (_searchController.text.isEmpty) return;
+
+    _ndlResults.clear();
+    _openLibrarySearchTerm = null;
 
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
@@ -619,6 +713,9 @@ class _SearchOLScreenState extends State<SearchOLScreen>
   }
 
   Builder _buildResultCard(OLSearchResultDoc item) {
+    final ndlResult = _ndlResults[item];
+    if (ndlResult != null) return _buildNDLResultCard(ndlResult);
+
     return Builder(builder: (context) {
       return BookCardOL(
         title: item.title ?? '',
@@ -644,6 +741,32 @@ class _SearchOLScreenState extends State<SearchOLScreen>
           cover: item.coverI,
         ),
         onChooseEditionPressed: () => _onChooseEditionPressed(item),
+      );
+    });
+  }
+
+  Builder _buildNDLResultCard(NDLSearchResult result) {
+    final isbn = result.isbn;
+
+    // the publisher and series tell e.g. a paperback apart from the hardcover
+    final details = [
+      result.subtitle,
+      [result.publisher, result.series].whereType<String>().join(' · '),
+    ].whereType<String>().where((e) => e.isNotEmpty);
+
+    return Builder(builder: (context) {
+      return BookCardOL(
+        title: result.title,
+        subtitle: details.isNotEmpty ? details.join('\n') : null,
+        author: result.authors.join(', '),
+        coverKey: null,
+        customCoverUrl:
+            isbn != null ? OpenBDService.getHanmotoCoverUrl(isbn) : null,
+        editions: null,
+        pagesMedian: result.pages,
+        firstPublishYear: result.publicationYear,
+        onAddBookPressed: () => _saveNDLResult(result: result, isbn: isbn),
+        onChooseEditionPressed: () {},
       );
     });
   }

@@ -15,20 +15,93 @@ NDLSearchResult? ndlSearchResultFromXml(String str, {required String isbn}) {
   if (searchedIsbn == null) return null;
 
   for (final item in XmlDocument.parse(str).findAllElements('item')) {
-    final itemIsbns =
-        item.findElements('identifier', namespaceUri: _dcNamespace).where((e) {
-      final type = e.getAttribute('type', namespaceUri: _xsiNamespace);
-      return type == 'dcndl:ISBN' || type == 'dcndl:ISBN13';
-    }).map((e) => normalizeISBN(e.innerText));
-
-    if (itemIsbns.contains(searchedIsbn)) {
-      final result = NDLSearchResult.fromXml(item);
+    if (_itemISBNs(item).contains(searchedIsbn)) {
+      final result = NDLSearchResult.fromXml(item, isbn: searchedIsbn);
       if (result.title.isNotEmpty) return result;
     }
   }
 
   return null;
 }
+
+enum NDLSearchField { any, title, creator }
+
+/// A page of NDL Search results for a keyword search.
+class NDLSearchPage {
+  NDLSearchPage({
+    required this.totalResults,
+    required this.items,
+    this.field = NDLSearchField.any,
+  });
+
+  final int totalResults;
+  final List<NDLSearchResult> items;
+
+  // the field that was searched, used for the next pages
+  final NDLSearchField field;
+
+  /// The same page with the books titled exactly [query] first,
+  /// because NDL Search sorts the results by title, not by relevance.
+  NDLSearchPage withExactTitlesFirst(String query) {
+    bool isExact(NDLSearchResult e) => _isSameTitle(e.title, query);
+
+    return NDLSearchPage(
+      totalResults: totalResults,
+      items: [...items.where(isExact), ...items.where((e) => !isExact(e))],
+      field: field,
+    );
+  }
+
+  bool hasExactTitle(String query) =>
+      items.any((e) => _isSameTitle(e.title, query));
+}
+
+bool _isSameTitle(String title, String query) =>
+    _normalizeTitle(title) == _normalizeTitle(query);
+
+String _normalizeTitle(String title) =>
+    title.replaceAll(RegExp(r'[\s\u3000]'), '').toLowerCase();
+
+/// Parses an NDL Search OpenSearch (RSS 2.0) response of a keyword search.
+/// Items with the same ISBN are shown once and items without an ISBN
+/// (e.g. old books) come last.
+NDLSearchPage ndlSearchPageFromXml(String str) {
+  final document = XmlDocument.parse(str);
+  final total = document
+      .findAllElements('totalResults',
+          namespaceUri: 'http://a9.com/-/spec/opensearchrss/1.0/')
+      .map((e) => int.tryParse(e.innerText.trim()))
+      .whereType<int>();
+
+  final seenIsbns = <String>{};
+  final withIsbn = <NDLSearchResult>[];
+  final withoutIsbn = <NDLSearchResult>[];
+
+  for (final item in document.findAllElements('item')) {
+    final isbns = _itemISBNs(item).whereType<String>();
+    final isbn = isbns.isNotEmpty ? isbns.first : null;
+    final result = NDLSearchResult.fromXml(item, isbn: isbn);
+    if (result.title.isEmpty) continue;
+
+    if (isbn == null) {
+      withoutIsbn.add(result);
+    } else if (seenIsbns.add(isbn)) {
+      withIsbn.add(result);
+    }
+  }
+
+  return NDLSearchPage(
+    totalResults: total.isNotEmpty ? total.first : 0,
+    items: [...withIsbn, ...withoutIsbn],
+  );
+}
+
+// the ISBN-13 forms of the ISBNs the item really has (not misprinted ones)
+Iterable<String?> _itemISBNs(XmlElement item) =>
+    item.findElements('identifier', namespaceUri: _dcNamespace).where((e) {
+      final type = e.getAttribute('type', namespaceUri: _xsiNamespace);
+      return type == 'dcndl:ISBN' || type == 'dcndl:ISBN13';
+    }).map((e) => normalizeISBN(e.innerText));
 
 /// Removes spaces and hyphens and converts full-width characters typed with
 /// a Japanese keyboard, e.g. "９７８－４" to "9784".
@@ -99,6 +172,8 @@ class NDLSearchResult {
     this.publicationYear,
     this.pages,
     this.coverUrl,
+    this.isbn,
+    this.series,
   });
 
   final String title;
@@ -109,8 +184,12 @@ class NDLSearchResult {
   final int? pages;
   // NDL Search has no covers, openBD has some
   final String? coverUrl;
+  // ISBN-13, null for books without an ISBN
+  final String? isbn;
+  // e.g. "文春文庫", tells a paperback apart from the hardcover
+  final String? series;
 
-  factory NDLSearchResult.fromXml(XmlElement item) {
+  factory NDLSearchResult.fromXml(XmlElement item, {String? isbn}) {
     String? text(String name, String namespace) {
       final elements = item.findElements(name, namespaceUri: namespace);
       if (elements.isEmpty) return null;
@@ -148,6 +227,8 @@ class NDLSearchResult {
       publisher: text('publisher', _dcNamespace),
       publicationYear: year != null ? int.parse(year.group(0)!) : null,
       pages: pages != null ? int.tryParse(pages.group(1)!) : null,
+      isbn: isbn,
+      series: text('seriesTitle', _dcndlNamespace),
     );
   }
 }

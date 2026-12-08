@@ -20,6 +20,7 @@ class BookCardOL extends StatelessWidget {
     required this.editions,
     required this.pagesMedian,
     required this.firstPublishYear,
+    this.customCoverUrl,
   });
 
   final String title;
@@ -31,9 +32,26 @@ class BookCardOL extends StatelessWidget {
   final List<String>? editions;
   final int? pagesMedian;
   final int? firstPublishYear;
+  // e.g. a Hanmoto cover of a book from NDL Search, used instead of coverKey
+  final String? customCoverUrl;
 
   static const String coverBaseUrl = 'https://covers.openlibrary.org/';
-  late final String coverUrl = '${coverBaseUrl}b/olid/$coverKey-M.jpg';
+  late final String coverUrl =
+      customCoverUrl ?? '${coverBaseUrl}b/olid/$coverKey-M.jpg';
+
+  Widget _buildNoCover(BuildContext context) {
+    return Container(
+      width: 100,
+      height: 120,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(cornerRadius),
+      ),
+      child: Center(
+        child: Text(LocaleKeys.no_cover.tr()),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +69,7 @@ class BookCardOL extends StatelessWidget {
             children: [
               SizedBox(
                 width: 120,
-                child: (coverKey != null)
+                child: (coverKey != null || customCoverUrl != null)
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(2),
                         child: CachedNetworkImage(
@@ -72,21 +90,14 @@ class BookCardOL extends StatelessWidget {
                                     ),
                             ),
                           ),
+                          // e.g. no Hanmoto cover for the book
                           errorWidget: (context, url, error) =>
-                              const Icon(Icons.error),
+                              customCoverUrl != null
+                                  ? _buildNoCover(context)
+                                  : const Icon(Icons.error),
                         ),
                       )
-                    : Container(
-                        width: 100,
-                        height: 120,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surface,
-                          borderRadius: BorderRadius.circular(cornerRadius),
-                        ),
-                        child: Center(
-                          child: Text(LocaleKeys.no_cover.tr()),
-                        ),
-                      ),
+                    : _buildNoCover(context),
               ),
               const SizedBox(width: 20),
               Expanded(
@@ -186,7 +197,7 @@ class BookCardOL extends StatelessWidget {
                                   )
                                 : const SizedBox(),
                             const SizedBox(width: 10),
-                            (pagesMedian != null)
+                            (firstPublishYear != null)
                                 ? Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,

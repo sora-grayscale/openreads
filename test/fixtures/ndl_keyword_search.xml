@@ -1,0 +1,148 @@
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:openSearch="http://a9.com/-/spec/opensearchrss/1.0/" xmlns:dcndl="http://ndl.go.jp/dcndl/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" version="2.0">
+  <channel>
+    <title>容疑者Xの献身 iss-ndl-opac-national iss-ndl-opac-inprocess books - 国立国会図書館サーチ OpenSearch</title>
+    <link>https://ios-v2-prod-eks-alb.ndlsearch.ndl.go.jp/api/opensearch?title=%E5%AE%B9%E7%96%91%E8%80%85X%E3%81%AE%E7%8C%AE%E8%BA%AB&amp;dpid=iss-ndl-opac-national%20iss-ndl-opac-inprocess&amp;cnt=20&amp;mediatype=books</link>
+    <description>Search results for title=容疑者Xの献身 dpid=iss-ndl-opac-national iss-ndl-opac-inprocess cnt=20 mediatype=books</description>
+    <language>ja</language>
+    <openSearch:totalResults>3</openSearch:totalResults>
+    <openSearch:startIndex>1</openSearch:startIndex>
+    <openSearch:itemsPerPage>20</openSearch:itemsPerPage>
+    <item>
+      <title>容疑者Xの献身</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I000007890602</link>
+      <description><![CDATA[<p>文藝春秋,2005,4-16-323860-3<p><ul><li>タイトル：容疑者Xの献身</li><li>タイトル（読み）：ヨウギシャ X ノ ケンシン</li><li>責任表示：東野圭吾 著</li><li>NDC(9)：913.6</li></ul>]]></description>
+      <author>東野, 圭吾, 1958-2026,東野圭吾 著</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I000007890602</guid>
+      <pubDate>Sat, 10 Oct 2026 00:10:34 +0900</pubDate>
+      <dc:title>容疑者Xの献身 (ISBNなしの加工データ)</dc:title>
+      <dcndl:titleTranscription>ヨウギシャ X ノ ケンシン</dcndl:titleTranscription>
+      <dc:creator>東野, 圭吾, 1958-2026</dc:creator>
+      <dcndl:creatorTranscription>ヒガシノ, ケイゴ, 1958-2026</dcndl:creatorTranscription>
+      <dc:publisher>文藝春秋</dc:publisher>
+      <dcndl:publicationPlace>JP</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2005</dc:date>
+      <dcterms:issued>2005.8</dcterms:issued>
+      <dcndl:price>1600円</dcndl:price>
+      <dc:extent>352p</dc:extent>
+      <dc:identifier xsi:type="dcndl:NDLBibID">000007890602</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">20866956</dc:identifier>
+      <dc:subject xsi:type="dcndl:NDLC">KH139</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC9">913.6</dc:subject>
+      <dc:description> 2005</dc:description>
+    </item>
+    <item>
+      <title>本格ミステリの本流 : 本格ミステリ大賞20年を読み解く : 2001-2020</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I030778598</link>
+      <description><![CDATA[<p>南雲堂,2020,978-4-523-26600-6<p><ul><li>タイトル：本格ミステリの本流 : 本格ミステリ大賞20年を読み解く : 2001-2020</li><li>タイトル（読み）：ホンカク ミステリ ノ ホンリュウ : : ニセンイチ ニセンニジュウ</li><li>責任表示：南雲堂 編,浅木原忍 [ほか] 著</li><li>NDC(10)：910.265</li></ul>]]></description>
+      <author>南雲堂,南雲堂 編,浅木原忍 [ほか] 著</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I030778598</guid>
+      <pubDate>Tue, 19 Jan 2021 02:16:06 +0900</pubDate>
+      <dc:title>本格ミステリの本流 : 本格ミステリ大賞20年を読み解く : 2001-2020</dc:title>
+      <dcndl:titleTranscription>ホンカク ミステリ ノ ホンリュウ : : ニセンイチ ニセンニジュウ</dcndl:titleTranscription>
+      <dc:creator>南雲堂</dc:creator>
+      <dcndl:creatorTranscription>ナンウンドウ</dcndl:creatorTranscription>
+      <dc:publisher>南雲堂</dc:publisher>
+      <dcndl:publicationPlace>JP</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2020</dc:date>
+      <dcterms:issued>2020.12</dcterms:issued>
+      <dcndl:price>2600円</dcndl:price>
+      <dc:extent>453p</dc:extent>
+      <dc:identifier xsi:type="dcndl:ISBN">978-4-523-26600-6</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">030778598</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">23472794</dc:identifier>
+      <dc:identifier xsi:type="dcndl:TOHANMARCNO">34145610</dc:identifier>
+      <dc:subject>推理小説--日本--歴史--平成時代</dc:subject>
+      <dc:subject xsi:type="dcndl:NDLC">KG381</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC10">910.265</dc:subject>
+      <dc:description>出版</dc:description>
+      <dc:description> 2020</dc:description>
+    </item>
+    <item>
+      <title>容疑者Xの献身</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I000007890602</link>
+      <description><![CDATA[<p>文藝春秋,2005,4-16-323860-3<p><ul><li>タイトル：容疑者Xの献身</li><li>タイトル（読み）：ヨウギシャ X ノ ケンシン</li><li>責任表示：東野圭吾 著</li><li>NDC(9)：913.6</li></ul>]]></description>
+      <author>東野, 圭吾, 1958-2026,東野圭吾 著</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I000007890602</guid>
+      <pubDate>Sat, 10 Oct 2026 00:10:34 +0900</pubDate>
+      <dc:title>容疑者Xの献身</dc:title>
+      <dcndl:titleTranscription>ヨウギシャ X ノ ケンシン</dcndl:titleTranscription>
+      <dc:creator>東野, 圭吾, 1958-2026</dc:creator>
+      <dcndl:creatorTranscription>ヒガシノ, ケイゴ, 1958-2026</dcndl:creatorTranscription>
+      <dc:publisher>文藝春秋</dc:publisher>
+      <dcndl:publicationPlace>JP</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2005</dc:date>
+      <dcterms:issued>2005.8</dcterms:issued>
+      <dcndl:price>1600円</dcndl:price>
+      <dc:extent>352p</dc:extent>
+      <dc:identifier xsi:type="dcndl:ISBN">4-16-323860-3</dc:identifier>
+      <dc:identifier xsi:type="dcndl:ISBN13">4-16-323860-3</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">000007890602</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">20866956</dc:identifier>
+      <dc:subject xsi:type="dcndl:NDLC">KH139</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC9">913.6</dc:subject>
+      <dc:description> 2005</dc:description>
+    </item>
+    <item>
+      <title>容疑者Xの献身</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I000009433304</link>
+      <description><![CDATA[<p>文藝春秋,2008,978-4-16-711012-3<p><ul><li>タイトル：容疑者Xの献身</li><li>タイトル（読み）：ヨウギシャ X ノ ケンシン</li><li>責任表示：東野圭吾 著</li><li>シリーズ名：文春文庫</li><li>シリーズ名（読み）：ブンシュン ブンコ</li><li>NDC(9)：913.6</li></ul>]]></description>
+      <author>東野, 圭吾, 1958-2026,東野圭吾 著</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I000009433304</guid>
+      <pubDate>Sat, 10 Oct 2026 00:10:27 +0900</pubDate>
+      <dc:title>容疑者Xの献身</dc:title>
+      <dcndl:titleTranscription>ヨウギシャ X ノ ケンシン</dcndl:titleTranscription>
+      <dc:creator>東野, 圭吾, 1958-2026</dc:creator>
+      <dcndl:creatorTranscription>ヒガシノ, ケイゴ, 1958-2026</dcndl:creatorTranscription>
+      <dcndl:seriesTitle>文春文庫</dcndl:seriesTitle>
+      <dcndl:seriesTitleTranscription>ブンシュン ブンコ</dcndl:seriesTitleTranscription>
+      <dc:publisher>文藝春秋</dc:publisher>
+      <dcndl:publicationPlace>JP</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2008</dc:date>
+      <dcterms:issued>2008.8</dcterms:issued>
+      <dcndl:price>629円</dcndl:price>
+      <dc:extent>394p</dc:extent>
+      <dc:identifier xsi:type="dcndl:ISBN">978-4-16-711012-3</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">000009433304</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">21465661</dc:identifier>
+      <dc:subject xsi:type="dcndl:NDLC">KH139</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC9">913.6</dc:subject>
+      <dc:description> 2008</dc:description>
+    </item>
+    <item>
+      <title>容疑者Xの献身</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I000009433304</link>
+      <description><![CDATA[<p>文藝春秋,2008,978-4-16-711012-3<p><ul><li>タイトル：容疑者Xの献身</li><li>タイトル（読み）：ヨウギシャ X ノ ケンシン</li><li>責任表示：東野圭吾 著</li><li>シリーズ名：文春文庫</li><li>シリーズ名（読み）：ブンシュン ブンコ</li><li>NDC(9)：913.6</li></ul>]]></description>
+      <author>東野, 圭吾, 1958-2026,東野圭吾 著</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I000009433304</guid>
+      <pubDate>Sat, 10 Oct 2026 00:10:27 +0900</pubDate>
+      <dc:title>容疑者Xの献身</dc:title>
+      <dcndl:titleTranscription>ヨウギシャ X ノ ケンシン</dcndl:titleTranscription>
+      <dc:creator>東野, 圭吾, 1958-2026</dc:creator>
+      <dcndl:creatorTranscription>ヒガシノ, ケイゴ, 1958-2026</dcndl:creatorTranscription>
+      <dcndl:seriesTitle>文春文庫</dcndl:seriesTitle>
+      <dcndl:seriesTitleTranscription>ブンシュン ブンコ</dcndl:seriesTitleTranscription>
+      <dc:publisher>文藝春秋</dc:publisher>
+      <dcndl:publicationPlace>JP</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2008</dc:date>
+      <dcterms:issued>2008.8</dcterms:issued>
+      <dcndl:price>629円</dcndl:price>
+      <dc:extent>394p</dc:extent>
+      <dc:identifier xsi:type="dcndl:ISBN">978-4-16-711012-3</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">000009433304</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">21465661</dc:identifier>
+      <dc:subject xsi:type="dcndl:NDLC">KH139</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC9">913.6</dc:subject>
+      <dc:description> 2008</dc:description>
+    </item>
+  </channel>
+</rss>
