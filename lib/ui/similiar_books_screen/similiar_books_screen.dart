@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:openreads/core/helpers/book_sorting.dart';
+import 'package:openreads/core/helpers/helpers.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/cubit/display_cubit.dart';
@@ -29,9 +31,15 @@ class SimiliarBooksScreen extends StatefulWidget {
 }
 
 class _SimiliarBooksScreenState extends State<SimiliarBooksScreen> {
+  // e.g. "ジャンプ・コミックス" and "ジャンプコミックス" are the same label
   late final Stream<List<Book>> _booksWithSameLabel = bookCubit.allBooks.map(
-    (books) => books.where((e) => e.label == widget.label).toList(),
+    (books) => books
+        .where((e) => _labelKey(e.label) == _labelKey(widget.label))
+        .toList(),
   );
+
+  String _labelKey(String? label) =>
+      label != null ? kanaFold(normalizeForSearch(label)) : '';
 
   @override
   void initState() {

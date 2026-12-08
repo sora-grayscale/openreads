@@ -273,7 +273,7 @@ class NDLSearchResult {
       publicationYear: year != null ? int.parse(year.group(0)!) : null,
       pages: pages != null ? int.tryParse(pages.group(1)!) : null,
       isbn: isbn,
-      series: text('seriesTitle', _dcndlNamespace),
+      series: formatLabel(text('seriesTitle', _dcndlNamespace)),
       titleReading: formatTitleReading(
         text('titleTranscription', _dcndlNamespace),
       ),
@@ -293,14 +293,24 @@ class NDLSearchResult {
   }
 }
 
-/// "トキ ノ ニジ : サブタイトル" to "トキノニジ" (the reading of the title
-/// without the subtitle, without spaces)
+/// "文春文庫 ; よ-31-1" to "文春文庫" (without the number in the series)
+String? formatLabel(String? label) {
+  if (label == null) return null;
+
+  final separator = label.indexOf(';');
+  final result =
+      (separator == -1 ? label : label.substring(0, separator)).trim();
+  return result.isNotEmpty ? result : null;
+}
+
+/// "トキ ノ ニジ : サブタイトル" to "トキ ノ ニジ" (the reading of the title
+/// without the subtitle). Spaces are kept for titles like "The Road".
 String? formatTitleReading(String? reading) {
   if (reading == null) return null;
 
   final separator = reading.indexOf(' : ');
   final title = separator == -1 ? reading : reading.substring(0, separator);
-  final result = title.replaceAll(RegExp(r'[\s\u3000]'), '');
+  final result = title.replaceAll(RegExp(r'[\s\u3000]+'), ' ').trim();
 
   return result.isNotEmpty ? result : null;
 }
@@ -320,18 +330,22 @@ String? formatAuthorReading(String? reading) {
 String? formatPublicationDate(String? date) {
   if (date == null) return null;
 
-  final match = RegExp(r'(\d{4})(?:[.\-/]?(\d{1,2})(?:[.\-/]?(\d{1,2}))?)?')
-      .firstMatch(date);
+  // openBD "20241015", "202410" or "20241000" without a day
+  final compact = RegExp(r'^(\d{4})(\d{2})?(\d{2})?$').firstMatch(date.trim());
+  // NDL Search "2024.10.5", or "2001.12-2002.3" for a range
+  final match = compact ??
+      RegExp(r'(\d{4})(?:([.\-/])(\d{1,2})(?:\2(\d{1,2}))?)?(?!\d)')
+          .firstMatch(date);
   if (match == null) return null;
 
   String pad(String part) => part.padLeft(2, '0');
 
-  // openBD has e.g. "202410" for a month and "20241000" without a day
-  final month = match.group(2);
-  final day = match.group(3);
+  final month = compact != null ? match.group(2) : match.group(3);
+  final day = compact != null ? match.group(3) : match.group(4);
   final hasMonth =
       month != null && int.parse(month) >= 1 && int.parse(month) <= 12;
-  final hasDay = hasMonth && day != null && int.parse(day) >= 1;
+  final hasDay =
+      hasMonth && day != null && int.parse(day) >= 1 && int.parse(day) <= 31;
 
   return [
     match.group(1)!,

@@ -92,9 +92,30 @@ void main() {
     ];
     final keys = authorSortKeys(books);
 
-    expect(keys[books[0]], 'ひがしのけいご');
-    expect(keys[books[1]], 'ひがしのけいご');
+    expect(keys[books[0]], startsWith('ひがしのけいご'));
+    expect(keys[books[1]], keys[books[0]]);
     expect(keys[books[2]]!.compareTo(keys[books[0]]!), lessThan(0));
+  });
+
+  test('does not mix authors or titles with the same reading', () {
+    final books = [
+      _book('a', author: '河合', authorReading: 'カワイ'),
+      _book('b', author: '川井', authorReading: 'カワイ'),
+      _book('c', author: '河合'),
+    ];
+    final keys = authorSortKeys(books);
+    expect(keys[books[0]], isNot(keys[books[1]]));
+    expect(keys[books[2]], keys[books[0]]);
+
+    expect(
+      _sorted([
+        _book('橋 2', reading: 'ハシ'),
+        _book('箸 1', reading: 'ハシ', author: '別人'),
+        _book('橋 1'),
+        _book('箸 2', author: '別人'),
+      ]),
+      ['橋 1', '橋 2', '箸 1', '箸 2'],
+    );
   });
 
   test('releaseDateOf uses the date only if it is of the year', () {

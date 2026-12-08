@@ -24,10 +24,15 @@ class TitleSortKey implements Comparable<TitleSortKey> {
       : base = kanaFold(
           getTitleSortKey(reading ?? book.seriesInfo.baseTitle, ignoreArticles),
         ),
+        title = kanaFold(
+          getTitleSortKey(book.seriesInfo.baseTitle, ignoreArticles),
+        ),
         volume = book.seriesInfo.volume,
         full = getTitleSortKey(book.title, ignoreArticles);
 
   final String base;
+  // different titles with the same reading aren't mixed
+  final String title;
   final double? volume;
   final String full;
 
@@ -35,6 +40,9 @@ class TitleSortKey implements Comparable<TitleSortKey> {
   int compareTo(TitleSortKey other) {
     final byBase = base.compareTo(other.base);
     if (byBase != 0) return byBase;
+
+    final byTitle = title.compareTo(other.title);
+    if (byTitle != 0) return byTitle;
 
     // a book without a volume first, e.g. a guide to the series
     final otherVolume = other.volume;
@@ -49,13 +57,21 @@ class TitleSortKey implements Comparable<TitleSortKey> {
 }
 
 Map<Book, TitleSortKey> titleSortKeys(List<Book> books, bool ignoreArticles) {
+  final groups = Map<Book, String>.identity();
+  final normalized = <String, String>{};
+  for (final book in books) {
+    groups[book] = book.seriesInfo.seriesKey ??
+        normalized.putIfAbsent(
+            book.title, () => normalizeForSearch(book.title));
+  }
+
   // a reading of one volume is used for the volumes added without one,
   // so they stay together
   final readings = <String, String>{};
   for (final book in books) {
     final reading = book.titleReading;
     if (reading != null && reading.isNotEmpty) {
-      readings.putIfAbsent(_titleGroup(book), () => reading);
+      readings.putIfAbsent(groups[book]!, () => reading);
     }
   }
 
@@ -64,30 +80,32 @@ Map<Book, TitleSortKey> titleSortKeys(List<Book> books, bool ignoreArticles) {
     keys[book] = TitleSortKey(
       book,
       ignoreArticles,
-      reading: readings[_titleGroup(book)],
+      reading: readings[groups[book]!],
     );
   }
   return keys;
 }
 
-String _titleGroup(Book book) =>
-    book.seriesInfo.seriesKey ?? normalizeForSearch(book.title);
-
 /// The reading of the author, or the author, e.g. for "東野圭吾" (with or
 /// without a reading) "ひがしのけいご"
 Map<Book, String> authorSortKeys(List<Book> books) {
+  final normalized = <String, String>{};
+  String normalize(String author) =>
+      normalized.putIfAbsent(author, () => normalizeForSearch(author));
+
   final readings = <String, String>{};
   for (final book in books) {
     final reading = book.authorReading;
     if (reading != null && reading.isNotEmpty) {
-      readings.putIfAbsent(normalizeForSearch(book.author), () => reading);
+      readings.putIfAbsent(normalize(book.author), () => reading);
     }
   }
 
   final keys = Map<Book, String>.identity();
   for (final book in books) {
-    final author = normalizeForSearch(book.author);
-    keys[book] = kanaFold(readings[author] ?? author);
+    final author = normalize(book.author);
+    // authors with the same reading (e.g. 河合 and 川井) aren't mixed
+    keys[book] = '${kanaFold(readings[author] ?? author)}\u0000$author';
   }
   return keys;
 }

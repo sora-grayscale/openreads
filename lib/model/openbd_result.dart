@@ -79,7 +79,9 @@ NDLSearchResult _fromRecord(Map record, Map summary) {
   final description = textOfType('03') ?? textOfType('02');
 
   // e.g. "紅雲町珈琲屋こよみ :"
-  final series = _text(summary['series'])?.replaceFirst(RegExp(r'\s*:$'), '');
+  final series = formatLabel(
+    _text(summary['series'])?.replaceFirst(RegExp(r'\s*:$'), ''),
+  );
 
   return NDLSearchResult(
     title: title,
@@ -89,7 +91,7 @@ NDLSearchResult _fromRecord(Map record, Map summary) {
     publicationYear: year != null ? int.parse(year.group(0)!) : null,
     pages: pages.isNotEmpty ? pages.first : null,
     coverUrl: _text(summary['cover']),
-    series: series != null && series.isNotEmpty ? series : null,
+    series: series,
     titleReading: formatTitleReading(
       _text(_map(titleElement?['TitleText'])?['collationkey']),
     ),

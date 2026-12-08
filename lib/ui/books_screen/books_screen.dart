@@ -740,7 +740,10 @@ class _BooksScreenState extends State<BooksScreen>
     // by the release date if it's known (e.g. "2024-10"), then the volume
     final titleKeys = titleSortKeys(booksWithPublicationDate, ignoreArticles);
     booksWithPublicationDate.sort((a, b) {
-      int dateSorting = releaseDateOf(a).compareTo(releaseDateOf(b));
+      int dateSorting = a.publicationYear!.compareTo(b.publicationYear!);
+      if (dateSorting == 0) {
+        dateSorting = releaseDateOf(a).compareTo(releaseDateOf(b));
+      }
       if (dateSorting == 0) {
         dateSorting = titleKeys[a]!.compareTo(titleKeys[b]!);
       }

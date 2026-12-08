@@ -41,7 +41,10 @@ class EditBookCubit extends Cubit<Book> {
   }
 
   void setTitle(String title) {
-    emit(state.copyWith(title: title));
+    final book = state.copyWith(title: title);
+    // the reading from NDL Search or openBD is of the old title
+    if (title.trim() != state.title.trim()) book.titleReading = null;
+    emit(book);
   }
 
   void setSubtitle(String subtitle) {
@@ -51,7 +54,10 @@ class EditBookCubit extends Cubit<Book> {
   }
 
   void setAuthor(String author) {
-    emit(state.copyWith(author: author));
+    final book = state.copyWith(author: author);
+    // the reading from NDL Search or openBD is of the old author
+    if (author.trim() != state.author.trim()) book.authorReading = null;
+    emit(book);
   }
 
   void setPages(String pages) {

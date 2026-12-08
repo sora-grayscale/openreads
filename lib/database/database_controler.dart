@@ -208,7 +208,8 @@ class DatabaseController {
     var batch = db.batch();
 
     for (int id in ids) {
-      batch.update("booksTable", {"author": author},
+      // the reading is of the old author
+      batch.update("booksTable", {"author": author, "author_reading": null},
           where: "id = ?", whereArgs: [id]);
     }
     return await batch.commit();

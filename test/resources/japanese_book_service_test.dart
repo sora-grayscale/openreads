@@ -130,7 +130,7 @@ void main() {
 
       // the NDL record has the publication year, openBD's doesn't
       expect(result.book?.publicationYear, 2024);
-      expect(result.book?.titleReading, 'トキノニジ');
+      expect(result.book?.titleReading, 'トキ ノ ニジ');
     });
 
     test('adds openBD details to the NDL Search record', () async {

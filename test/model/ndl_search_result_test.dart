@@ -42,9 +42,10 @@ void main() {
 
   group('readings and dates', () {
     test('formatTitleReading', () {
-      expect(formatTitleReading('トキ ノ ニジ'), 'トキノニジ');
-      expect(formatTitleReading('ジカン　ノ　ニジ'), 'ジカンノニジ');
-      expect(formatTitleReading('ホンカク ミステリ : サブ'), 'ホンカクミステリ');
+      expect(formatTitleReading('トキ ノ ニジ'), 'トキ ノ ニジ');
+      expect(formatTitleReading('ジカン　ノ　ニジ'), 'ジカン ノ ニジ');
+      expect(formatTitleReading('ホンカク ミステリ : サブ'), 'ホンカク ミステリ');
+      expect(formatTitleReading('The Road'), 'The Road');
       expect(formatTitleReading(' '), null);
     });
 
@@ -60,6 +61,9 @@ void main() {
       expect(formatPublicationDate('20260415'), '2026-04-15');
       expect(formatPublicationDate('2026'), '2026');
       expect(formatPublicationDate(''), null);
+      expect(formatPublicationDate('2001.12-2002.3'), '2001-12');
+      expect(formatPublicationDate('20241000'), '2024-10');
+      expect(formatLabel('文春文庫 ; よ-31-1'), '文春文庫');
     });
 
     test('are read from NDL Search', () {
@@ -68,7 +72,7 @@ void main() {
         isbn: '9784163919072',
       )!;
 
-      expect(book.titleReading, 'トキノニジ');
+      expect(book.titleReading, 'トキ ノ ニジ');
       expect(book.authorReading, 'ヨシナガナオ');
       expect(book.publicationDate, '2024-10');
       expect(book.series, '紅雲町珈琲屋こよみ');
@@ -78,7 +82,7 @@ void main() {
       final json = _fixture('openbd.json');
 
       final novel = openBDResultFromJson(json, isbn: '9784163919072')!;
-      expect(novel.titleReading, 'ジカンノニジ');
+      expect(novel.titleReading, 'ジカン ノ ニジ');
       expect(novel.authorReading, 'ヨシナガナオ');
       expect(novel.series, '紅雲町珈琲屋こよみ');
       expect(novel.publicationDate, null);
