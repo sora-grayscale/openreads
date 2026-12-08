@@ -9,11 +9,13 @@ Book _book(
   String title, {
   String author = '尾田栄一郎',
   BookStatus status = BookStatus.read,
+  String? tags,
 }) =>
     Book(
       id: _nextId++,
       title: title,
       author: author,
+      tags: tags,
       status: status,
       readings: [],
       dateAdded: DateTime(2026),
@@ -92,5 +94,26 @@ void main() {
   test('formatVolume', () {
     expect(formatVolume(3), '3');
     expect(formatVolume(10.5), '10.5');
+  });
+
+  test('SeriesProgress counts wanted volumes as missing', () {
+    final progress = SeriesProgress([
+      _book('One piece 1'),
+      _book('One piece 2', status: BookStatus.forLater, tags: 'ほしい'),
+      _book('One piece 3', status: BookStatus.forLater),
+    ]);
+
+    expect(progress.missing, ['2']);
+    expect(progress.next, 3);
+  });
+
+  test('SeriesProgress of a completed series has no next volume to get', () {
+    final progress = SeriesProgress([
+      _book('One piece 1'),
+      _book('One piece 2', tags: '完結'),
+    ]);
+
+    expect(progress.completed, true);
+    expect(progress.next, null);
   });
 }

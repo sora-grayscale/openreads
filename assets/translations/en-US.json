@@ -337,5 +337,9 @@
     "bulk_scan_hint": "Scan the barcodes of books one after another, then add them all at once. Books already in your library are skipped.",
     "bulk_scan_not_found": "Not found, tap to search",
     "add_books_count": "Add {}",
-    "label": "Imprint / series"
+    "label": "Imprint / series",
+    "wanted_book": "Wanted",
+    "wanted_book_description": "Not bought yet, adds the tag \"ほしい\"",
+    "wanted_book_in_library": "On your wanted list. Turn off \"Wanted\" when you have it.",
+    "series_completed": "Completed"
 }

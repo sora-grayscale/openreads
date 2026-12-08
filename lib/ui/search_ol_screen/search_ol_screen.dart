@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
+import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/helpers/cross_platform/alert_dialog.dart';
 import 'package:openreads/core/helpers/helpers.dart';
@@ -199,7 +200,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       favourite: false,
       bookFormat: defaultBookFormat,
       readings: List<Reading>.empty(growable: true),
-      tags: defaultTags.isNotEmpty ? defaultTags.join('|||||') : null,
+      tags: newBookTags(defaultTags, isManga: result.isManga),
       dateAdded: addDate,
       dateModified: addDate,
       description: result.description,

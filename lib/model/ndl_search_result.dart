@@ -178,6 +178,7 @@ class NDLSearchResult {
     this.authorReading,
     this.publicationDate,
     this.description,
+    this.isManga = false,
   });
 
   final String title;
@@ -199,6 +200,8 @@ class NDLSearchResult {
   final String? publicationDate;
   // openBD only
   final String? description;
+  // NDL Search's genre is 漫画 or its classification (NDC) 726.1
+  final bool isManga;
 
   /// Fills what this book doesn't have from another record of the same book,
   /// e.g. the number of pages from NDL Search for a book found in openBD
@@ -227,6 +230,7 @@ class NDLSearchResult {
               ? other.publicationDate
               : publicationDate,
       description: description ?? other.description,
+      isManga: isManga || other.isManga,
     );
   }
 
@@ -279,6 +283,12 @@ class NDLSearchResult {
       publicationDate: formatPublicationDate(
         text('issued', _dctermsNamespace) ?? text('date', _dcNamespace),
       ),
+      isManga: item
+              .findElements('genre', namespaceUri: _dcndlNamespace)
+              .any((e) => e.innerText.contains('漫画')) ||
+          item
+              .findElements('subject', namespaceUri: _dcNamespace)
+              .any((e) => e.innerText.trim().startsWith('726.1')),
     );
   }
 }

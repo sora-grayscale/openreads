@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';
+import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/helpers/backup/backup.dart';
 import 'package:openreads/core/helpers/library_lookup.dart';
@@ -18,7 +19,7 @@ import 'package:openreads/resources/ndl_search_service.dart';
 import 'package:openreads/ui/search_ol_screen/search_ol_screen.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-enum _ScanState { lookingUp, found, notFound, inLibrary }
+enum _ScanState { lookingUp, found, notFound, inLibrary, wanted }
 
 class _ScannedBook {
   _ScannedBook(this.isbn);
@@ -61,8 +62,14 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
     setState(() => _books.insert(0, book));
 
     final library = await bookCubit.allBooks.first;
-    if (findByISBN(text, library).isNotEmpty) {
-      if (mounted) setState(() => book.state = _ScanState.inLibrary);
+    final inLibrary = findByISBN(text, library);
+    if (inLibrary.isNotEmpty) {
+      // a wanted book is changed in the library instead of added again
+      final isWanted = inLibrary.every((e) => hasTag(e, wantTag));
+      if (mounted) {
+        setState(() =>
+            book.state = isWanted ? _ScanState.wanted : _ScanState.inLibrary);
+      }
       return;
     }
 
@@ -119,7 +126,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
           status: _status,
           bookFormat: defaultBookFormat,
           readings: List<Reading>.empty(growable: true),
-          tags: defaultTags.isNotEmpty ? defaultTags.join('|||||') : null,
+          tags: newBookTags(defaultTags, isManga: scanned.result!.isManga),
           dateAdded: addDate,
           dateModified: addDate,
           description: scanned.result!.description,
@@ -265,11 +272,16 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         title = 'ISBN ${book.isbn}';
         subtitle = LocaleKeys.in_library.tr();
         break;
+      case _ScanState.wanted:
+        title = 'ISBN ${book.isbn}';
+        subtitle = LocaleKeys.wanted_book_in_library.tr();
+        break;
     }
 
     return ListTile(
       dense: true,
-      enabled: book.state != _ScanState.inLibrary,
+      enabled:
+          book.state != _ScanState.inLibrary && book.state != _ScanState.wanted,
       title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
       onTap: book.state == _ScanState.notFound ? () => _addOne(book) : null,

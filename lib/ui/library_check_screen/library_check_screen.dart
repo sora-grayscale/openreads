@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';
+import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/helpers/book_sorting.dart';
 import 'package:openreads/core/helpers/library_lookup.dart';
@@ -34,6 +35,9 @@ class _LibraryCheckScreenState extends State<LibraryCheckScreen> {
   NDLSearchResult? _found;
   bool _lookingUp = false;
 
+  // the book is in the library as a wanted book
+  bool _wanted = false;
+
   Future<void> _onScan(Code code) async {
     final text = code.text;
     if (!mounted || !code.isValid || text == null) return;
@@ -47,14 +51,17 @@ class _LibraryCheckScreenState extends State<LibraryCheckScreen> {
     HapticFeedback.mediumImpact();
 
     final library = await bookCubit.allBooks.first;
-    final owned = findByISBN(text, library);
+    final inLibrary = findByISBN(text, library);
+    // a wanted book isn't owned yet
+    final owned = inLibrary.where((e) => !hasTag(e, wantTag)).toList();
 
     setState(() {
       _isbn = text;
       _owned = owned;
+      _wanted = inLibrary.length > owned.length;
       _found = null;
       _seriesInLibrary =
-          owned.isNotEmpty ? _seriesOf(owned.first, library) : const [];
+          inLibrary.isNotEmpty ? _seriesOf(inLibrary.first, library) : const [];
       _lookingUp = owned.isEmpty && NDLSearchService.isJapaneseISBN(text);
     });
 
@@ -89,7 +96,9 @@ class _LibraryCheckScreenState extends State<LibraryCheckScreen> {
     final key = book.seriesInfo.seriesKey;
     if (key == null) return const [];
 
-    final books = library.where((e) => e.seriesInfo.seriesKey == key).toList();
+    final books = library
+        .where((e) => e.seriesInfo.seriesKey == key && !hasTag(e, wantTag))
+        .toList();
     final keys = titleSortKeys(books, false);
     books.sort((a, b) => keys[a]!.compareTo(keys[b]!));
     return books;
@@ -200,6 +209,7 @@ class _LibraryCheckScreenState extends State<LibraryCheckScreen> {
               found.authors.join(', '),
             ].whereType<String>().where((e) => e.isNotEmpty).join(' · '),
           ),
+        if (_wanted) Text(LocaleKeys.wanted_book_in_library.tr()),
         if (_lookingUp) Text(LocaleKeys.looking_up_book.tr()),
         if (!isOwned && !_lookingUp && found == null)
           Text('ISBN $isbn · ${LocaleKeys.book_details_not_found.tr()}'),

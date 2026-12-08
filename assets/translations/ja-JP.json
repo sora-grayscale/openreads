@@ -308,5 +308,9 @@
     "bulk_scan_hint": "本のバーコードを続けて読み取り、最後にまとめて登録します。本棚にある本は登録されません。",
     "bulk_scan_not_found": "見つかりませんでした。タップして検索",
     "add_books_count": "{}冊を登録",
-    "label": "レーベル・叢書"
+    "label": "レーベル・叢書",
+    "wanted_book": "ほしい本",
+    "wanted_book_description": "まだ持っていない本（「ほしい」タグを付けます）",
+    "wanted_book_in_library": "ほしい本リストにあります。手に入れたら本の編集で「ほしい本」をオフにしてください。",
+    "series_completed": "完結"
 }

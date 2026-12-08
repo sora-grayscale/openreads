@@ -105,4 +105,20 @@ void main() {
       expect(day.mergedWith(month).publicationDate, '2026-04-15');
     });
   });
+
+  test('finds manga in NDL Search', () {
+    expect(
+      ndlSearchResultFromXml(_fixture('ndl_volume.xml'), isbn: '4088725093')!
+          .isManga,
+      true,
+    );
+    expect(
+      ndlSearchResultFromXml(
+        _fixture('ndl_isbn13_record.xml'),
+        isbn: '9784163919072',
+      )!
+          .isManga,
+      false,
+    );
+  });
 }

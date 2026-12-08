@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/helpers/book_sorting.dart';
 import 'package:openreads/core/helpers/series_grouping.dart';
@@ -54,7 +55,7 @@ class SeriesScreen extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildProgress(context, SeriesProgress(books), books.length),
+              _buildProgress(context, books),
               Expanded(child: _buildBooks(books)),
             ],
           );
@@ -63,11 +64,9 @@ class SeriesScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildProgress(
-    BuildContext context,
-    SeriesProgress progress,
-    int count,
-  ) {
+  Widget _buildProgress(BuildContext context, List<Book> books) {
+    final progress = SeriesProgress(books);
+    final count = books.length;
     final readUpTo = progress.readUpTo;
     final next = progress.next;
 
@@ -94,9 +93,30 @@ class SeriesScreen extends StatelessWidget {
         children: [
           for (final line in lines)
             Text(line, style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 4),
+          FilterChip(
+            label: Text(LocaleKeys.series_completed.tr()),
+            selected: progress.completed,
+            onSelected: (completed) => _setCompleted(books, completed),
+          ),
         ],
       ),
     );
+  }
+
+  // kept as a tag on the newest volume, so it's in backups
+  void _setCompleted(List<Book> books, bool completed) {
+    if (books.isEmpty) return;
+
+    final changed = completed
+        ? [books.last]
+        : books.where((e) => hasTag(e, completedTag)).toList();
+
+    for (final book in changed) {
+      final updated = book.copyWith(dateModified: DateTime.now());
+      updated.tags = tagsWith(book, completedTag, added: completed);
+      bookCubit.updateBook(updated);
+    }
   }
 
   Widget _buildBooks(List<Book> books) {

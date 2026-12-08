@@ -1,3 +1,4 @@
+import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/core/constants/enums/book_status.dart';
 import 'package:openreads/core/helpers/book_sorting.dart';
 import 'package:openreads/core/helpers/helpers.dart';
@@ -90,7 +91,11 @@ String _authorKey(Book book) => normalizeForSearch(book.author);
 /// What has been read of a series and what's missing,
 /// from all the books of the series (of any status)
 class SeriesProgress {
-  SeriesProgress(List<Book> allBooks) {
+  SeriesProgress(List<Book> seriesBooks) {
+    // wanted books aren't owned yet
+    final allBooks = seriesBooks.where((e) => !hasTag(e, wantTag)).toList();
+    completed = seriesBooks.any((e) => hasTag(e, completedTag));
+
     // 上・下 aren't numbers to count
     final books =
         allBooks.where((e) => e.seriesInfo.kind == VolumeKind.number).toList();
@@ -115,7 +120,9 @@ class SeriesProgress {
     if (unread.isNotEmpty) {
       next = unread.first;
       nextIsOwned = true;
-    } else if (readUpTo != null && readUpTo! == readUpTo!.roundToDouble()) {
+    } else if (readUpTo != null &&
+        readUpTo! == readUpTo!.roundToDouble() &&
+        !completed) {
       next = readUpTo! + 1;
       nextIsOwned = false;
     }
@@ -130,6 +137,9 @@ class SeriesProgress {
   double? readUpTo;
   double? next;
   bool nextIsOwned = false;
+
+  // a volume has the tag 完結
+  bool completed = false;
 
   // e.g. "3", "下"
   List<String> missing = const [];

@@ -8,6 +8,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 
+import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/core/constants/constants.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/helpers/cross_platform/alert_dialog.dart';
@@ -202,6 +203,27 @@ class _AddBookScreenState extends State<AddBookScreen> {
     Navigator.pop(context);
   }
 
+  // a book to read later that isn't owned yet, kept as a tag
+  Widget _buildWantedSwitch() {
+    return BlocBuilder<EditBookCubit, Book>(
+      builder: (context, book) {
+        if (book.status != BookStatus.forLater) return const SizedBox();
+
+        return SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+          title: Text(LocaleKeys.wanted_book.tr()),
+          subtitle: Text(LocaleKeys.wanted_book_description.tr()),
+          value: hasTag(book, wantTag),
+          onChanged: (wanted) {
+            final updated = book.copyWith();
+            updated.tags = tagsWith(book, wantTag, added: wanted);
+            context.read<EditBookCubit>().setBook(updated);
+          },
+        );
+      },
+    );
+  }
+
   // e.g. a book bought twice, or a volume that was already added
   Future<bool> _confirmIfAlreadyInLibrary(Book book) async {
     final duplicates = findDuplicates(book, await bookCubit.allBooks.first);
@@ -377,6 +399,9 @@ class _AddBookScreenState extends State<AddBookScreen> {
       titleReading: book.titleReading ?? details.titleReading,
       authorReading: book.authorReading ?? details.authorReading,
       label: book.label ?? details.series,
+      tags: details.isManga && !hasTag(book, mangaTag)
+          ? tagsWith(book, mangaTag, added: true)
+          : null,
       publicationDate:
           (detailsDate?.length ?? 0) > (date?.length ?? 0) ? detailsDate : date,
     ));
@@ -619,6 +644,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
                   animDuration: _animDuration,
                   defaultHeight: Constants.formHeight,
                 ),
+                _buildWantedSwitch(),
                 const SizedBox(height: 10),
                 BookRatingBar(animDuration: _animDuration),
                 BlocBuilder<EditBookCubit, Book>(
