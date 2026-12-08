@@ -56,6 +56,10 @@ void main() {
       '容疑者Xの献身',
       'ガンダム0083',
       '年鑑 (2019)',
+      'ドラゴンボール 全42巻',
+      '三国志 全三巻',
+      '三国志 全十二巻',
+      '戦後編',
     ]) {
       test(title, () {
         final info = _parse(title);
@@ -88,7 +92,14 @@ void main() {
       expect(_parse('ノルウェイの森', subtitle: '(2)').volume, 2);
     });
 
+    test('from the title first', () {
+      final info = _parse('ONE PIECE 1', subtitle: 'ROMANCE DAWN 2');
+      expect(info.baseTitle, 'ONE PIECE');
+      expect(info.volume, 1);
+    });
+
     test('but not from other subtitles', () {
+      expect(_parse('ブレードランナー', subtitle: '2049').volume, null);
       expect(
         _parse('本格ミステリの本流', subtitle: '本格ミステリ大賞20年を読み解く : 2001-2020').volume,
         null,
@@ -123,5 +134,6 @@ void main() {
     expect(firstAuthor('諫山創 著'), '諫山創');
     expect(firstAuthor('稲垣理一郎 原作, Boichi 作画'), '稲垣理一郎');
     expect(firstAuthor('J・K・ローリング'), 'J・K・ローリング');
+    expect(firstAuthor('遠藤周作'), '遠藤周作');
   });
 }

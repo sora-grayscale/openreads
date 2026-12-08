@@ -42,8 +42,14 @@ class SeriesScreen extends StatelessWidget {
           final books = snapshot.data!
               .where((e) => e.seriesInfo.seriesKey == seriesKey)
               .toList();
+          // by volume first, the titles of volumes can be written
+          // differently, e.g. "ソードアート・オンライン" and "ソードアートオンライン"
           final keys = titleSortKeys(books, false);
-          books.sort((a, b) => keys[a]!.compareTo(keys[b]!));
+          books.sort((a, b) {
+            final byVolume =
+                (a.seriesInfo.volume ?? 0).compareTo(b.seriesInfo.volume ?? 0);
+            return byVolume != 0 ? byVolume : keys[a]!.compareTo(keys[b]!);
+          });
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -105,10 +111,12 @@ class SeriesScreen extends StatelessWidget {
             gridType: displayState.type,
             gridSize: displayState.gridSize,
             titleOverCover: displayState.showTitleOverCover,
+            // the bar to act on selected books is only on the home screen
+            enableSelection: false,
           );
         }
 
-        return BooksList(books: books, listNumber: 7);
+        return BooksList(books: books, listNumber: 7, enableSelection: false);
       },
     );
   }

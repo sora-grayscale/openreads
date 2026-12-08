@@ -35,33 +35,43 @@ class SeriesInfo {
   final String? seriesKey;
 }
 
+// books are made again from the database after every change,
+// so the same titles are parsed again and again
+final _cache = <String, SeriesInfo>{};
+
 SeriesInfo parseSeriesInfo({
   required String title,
   String? subtitle,
   required String author,
 }) {
-  final fromSubtitle =
-      subtitle != null ? _volumeOfSubtitle(_normalizeWidth(subtitle)) : null;
+  final cacheKey = '$title\u0000${subtitle ?? ''}\u0000$author';
+  final cached = _cache[cacheKey];
+  if (cached != null) return cached;
 
+  if (_cache.length > 20000) _cache.clear();
+  return _cache[cacheKey] = _parse(title, subtitle, author);
+}
+
+SeriesInfo _parse(String title, String? subtitle, String author) {
   final normalizedTitle = _normalizeWidth(title).trim();
   final edition = _splitEdition(normalizedTitle);
 
-  _Volume? found = fromSubtitle;
-  var base = edition.rest;
+  var candidate = edition.rest;
+  _Volume? found = _volumeAtEnd(candidate);
 
-  if (found == null) {
-    var candidate = edition.rest;
+  // e.g. "進撃の巨人(1) (講談社コミックス)"
+  for (var i = 0; found == null && i < 2; i++) {
+    final match = _trailingNote.firstMatch(candidate);
+    if (match == null) break;
+    candidate = candidate.substring(0, match.start).trim();
     found = _volumeAtEnd(candidate);
+  }
 
-    // e.g. "進撃の巨人(1) (講談社コミックス)"
-    for (var i = 0; found == null && i < 2; i++) {
-      final match = _trailingNote.firstMatch(candidate);
-      if (match == null) break;
-      candidate = candidate.substring(0, match.start).trim();
-      found = _volumeAtEnd(candidate);
-    }
+  var base = found != null ? candidate.substring(0, found.start) : edition.rest;
 
-    if (found != null) base = candidate.substring(0, found.start);
+  // NDL Search adds the volume to the subtitle, e.g. "One piece" + "巻1"
+  if (found == null && subtitle != null) {
+    found = _volumeOfSubtitle(_normalizeWidth(subtitle));
   }
 
   base = base.replaceFirst(_trailingSeparators, '').trim();
@@ -81,10 +91,15 @@ SeriesInfo parseSeriesInfo({
   );
 }
 
+final _authorSeparators = RegExp(r'[,、，／/;；]');
+
+// only after a space, so "遠藤周作" keeps its last character
+final _authorRole = RegExp(r'\s+(原作|作画|漫画|著|作|訳|絵|画|編|文)$');
+
 /// The first of several authors, without roles like "著" or "原作"
 String firstAuthor(String author) {
-  final first = author.split(RegExp(r'[,、，／/;；]')).first.trim();
-  return first.replaceFirst(RegExp(r'\s*(原作|作画|漫画|著|作|訳|絵|画|編|文)$'), '');
+  final first = author.split(_authorSeparators).first.trim();
+  return first.replaceFirst(_authorRole, '');
 }
 
 class _Volume {
@@ -107,7 +122,7 @@ const _number = r'(\d{1,4}(?:\.5)?)';
 
 // volumes with a marker, e.g. "1巻", "第1巻", "巻1", "vol.1"
 final _markedVolumes = [
-  RegExp('(?:第\\s*)?$_number\\s*(?:巻|集|冊)\$'),
+  RegExp('(?<!全\\s*|\\d)(?:第\\s*)?$_number\\s*(?:巻|集|冊)\$'),
   RegExp('第\\s*$_number\$'),
   RegExp('巻\\s*(?:の|之)?\\s*$_number\$'),
   RegExp('(?:vol\\.?|volume|no\\.|#)\\s*$_number\$', caseSensitive: false),
@@ -115,7 +130,7 @@ final _markedVolumes = [
   RegExp(r'[(\[【〈<]\s*(\d{1,3}(?:\.5)?)\s*[)\]】〉>]$'),
 ];
 
-final _kanjiVolume = RegExp(r'(?:第)?([一二三四五六七八九十百]+)巻$');
+final _kanjiVolume = RegExp(r'(?<![全一二三四五六七八九十百])(?:第)?([一二三四五六七八九十百]+)巻$');
 
 final _upperLower = [
   RegExp(r'[(\[【]?(上|中|下)巻[)\]】]?$'),
@@ -123,7 +138,7 @@ final _upperLower = [
   RegExp(r'(?:\s|[(\[【〈])(上|中|下)[)\]】〉]?$'),
 ];
 
-final _firstLast = RegExp(r'[(\[【]?(前|中|後)(?:編|篇)[)\]】]?$');
+final _firstLast = RegExp(r'(?:^|\s|[(\[【])(前|中|後)(?:編|篇)[)\]】]?$');
 
 // a non-numeric note in brackets at the end, e.g. "(講談社コミックス)"
 final _trailingNote = RegExp(r'\s*[(\[【][^)\]】\d]*[)\]】]$');
@@ -176,16 +191,16 @@ _Volume? _volumeAtEnd(String text) {
 
 // e.g. "鬼滅の刃 23", "鬼滅の刃23", but not "1984", "PS5" or
 // "ブレードランナー 2049"
+final _bareNumber = RegExp(r'(\d{1,3}(?:\.5)?)$');
+final _space = RegExp(r'\s');
+final _japanese = RegExp(r'[\u3040-\u30ff\u3400-\u9fff]');
+
 _Volume? _bareNumberAtEnd(String text) {
-  final match = RegExp(r'(\d{1,3}(?:\.5)?)$').firstMatch(text);
+  final match = _bareNumber.firstMatch(text);
   if (match == null || match.start == 0) return null;
 
   final before = text[match.start - 1];
-  final isSeparated = RegExp(r'\s').hasMatch(before);
-  final isAfterJapanese = RegExp(r'[぀-ヿ㐀-鿿]').hasMatch(
-    before,
-  );
-  if (!isSeparated && !isAfterJapanese) return null;
+  if (!_space.hasMatch(before) && !_japanese.hasMatch(before)) return null;
 
   // "2049" in "ブレードランナー 2049" has 4 digits, "1984" has nothing before
   final base = text.substring(0, match.start).trim();
@@ -194,16 +209,24 @@ _Volume? _bareNumberAtEnd(String text) {
   return _Volume(match.start, double.parse(match.group(1)!), VolumeKind.number);
 }
 
+// not 4 digits, e.g. "ブレードランナー" + "2049"
+final _wholeNumber = RegExp(r'^[(\[【]?(\d{1,3}(?:\.5)?)[)\]】]?$');
+final _wholeUpperLower = RegExp(r'^(上|中|下)巻?$');
+final _volumeAtStart = RegExp(
+  '^(?:巻\\s*$_number|(?:第\\s*)?$_number\\s*巻|vol\\.?\\s*$_number)(?:\\s|\$)',
+  caseSensitive: false,
+);
+
 _Volume? _volumeOfSubtitle(String subtitle) {
   final text = subtitle.trim();
   if (text.isEmpty) return null;
 
   // the whole subtitle, e.g. "1", "(1)", "上", "前編"
-  final whole = RegExp(r'^[(\[【]?(\d{1,4}(?:\.5)?)[)\]】]?$').firstMatch(text);
+  final whole = _wholeNumber.firstMatch(text);
   if (whole != null) {
     return _Volume(0, double.parse(whole.group(1)!), VolumeKind.number);
   }
-  final wholeUpperLower = RegExp(r'^(上|中|下)巻?$').firstMatch(text);
+  final wholeUpperLower = _wholeUpperLower.firstMatch(text);
   if (wholeUpperLower != null) {
     return _Volume(
       0,
@@ -213,10 +236,7 @@ _Volume? _volumeOfSubtitle(String subtitle) {
   }
 
   // at the start, e.g. "巻1 東の海編", "第1巻 始まり"
-  final atStart = RegExp(
-    '^(?:巻\\s*$_number|(?:第\\s*)?$_number\\s*巻|vol\\.?\\s*$_number)(?:\\s|\$)',
-    caseSensitive: false,
-  ).firstMatch(text);
+  final atStart = _volumeAtStart.firstMatch(text);
   if (atStart != null) {
     final number =
         atStart.group(1) ?? atStart.group(2) ?? atStart.group(3) ?? '';
@@ -229,11 +249,14 @@ _Volume? _volumeOfSubtitle(String subtitle) {
   return atEnd != null ? _Volume(0, atEnd.volume, atEnd.kind) : null;
 }
 
+final _editions = {
+  for (final edition in [..._keptEditions, ..._droppedEditions])
+    edition: RegExp('[\\s(\\[【]*${RegExp.escape(edition)}[)\\]】]?\$'),
+};
+
 _Edition _splitEdition(String title) {
-  for (final edition in [..._keptEditions, ..._droppedEditions]) {
-    final match = RegExp(
-      '[\\s(\\[【]*${RegExp.escape(edition)}[)\\]】]?\$',
-    ).firstMatch(title);
+  for (final edition in _editions.keys) {
+    final match = _editions[edition]!.firstMatch(title);
     if (match == null || match.start == 0) continue;
 
     // only an edition after the volume, e.g. "ドラゴンボール 1 新装版"
@@ -310,6 +333,7 @@ String _normalizeWidth(String text) {
   return buffer.toString();
 }
 
-String _keyText(String text) => _normalizeWidth(text)
-    .toLowerCase()
-    .replaceAll(RegExp(r'[\p{P}\p{S}\s]', unicode: true), '');
+String _keyText(String text) =>
+    _normalizeWidth(text).toLowerCase().replaceAll(_notKeyCharacters, '');
+
+final _notKeyCharacters = RegExp(r'[\p{P}\p{S}\s]', unicode: true);

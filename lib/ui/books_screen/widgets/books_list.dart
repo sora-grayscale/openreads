@@ -19,6 +19,8 @@ class BooksList extends StatefulWidget {
     this.allBooksCount,
     this.selectedTag,
     this.seriesGroups,
+    this.enableSelection = true,
+    this.filteredBooksCount,
     this.showAuthorHeaders = false,
   });
 
@@ -29,6 +31,12 @@ class BooksList extends StatefulWidget {
 
   // the series of the books that stand for a series, by book id
   final Map<int, SeriesGroup>? seriesGroups;
+
+  // multi-select by long-pressing a book
+  final bool enableSelection;
+
+  // e.g. the number of books when a series is shown as one book
+  final int? filteredBooksCount;
 
   // for books grouped by author
   final bool showAuthorHeaders;
@@ -60,6 +68,7 @@ class _BooksListState extends State<BooksList>
 
   onLongPressed(int index) {
     if (widget.books[index].id == null) return;
+    if (!widget.enableSelection) return;
     if (widget.seriesGroups?[widget.books[index].id] != null) return;
 
     context.read<SelectedBooksCubit>().onBookPressed(widget.books[index].id!);
@@ -92,7 +101,8 @@ class _BooksListState extends State<BooksList>
       slivers: [
         widget.allBooksCount != null
             ? NumberOfBooks(
-                filteredBooksCount: widget.books.length,
+                filteredBooksCount:
+                    widget.filteredBooksCount ?? widget.books.length,
                 allBooksCount: widget.allBooksCount!,
               )
             : const SliverToBoxAdapter(),

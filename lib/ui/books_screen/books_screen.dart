@@ -929,6 +929,7 @@ class _BooksScreenState extends State<BooksScreen>
                   gridSize: displayState.gridSize,
                   titleOverCover: displayState.showTitleOverCover,
                   seriesGroups: seriesGroups,
+                  filteredBooksCount: sorted.length,
                 );
               } else {
                 return BooksList(
@@ -936,6 +937,7 @@ class _BooksScreenState extends State<BooksScreen>
                   listNumber: listNumber,
                   allBooksCount: snapshot.data!.length,
                   seriesGroups: seriesGroups,
+                  filteredBooksCount: sorted.length,
                   showAuthorHeaders: sortState.grouping == BookGrouping.author,
                 );
               }

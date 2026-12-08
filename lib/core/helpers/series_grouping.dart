@@ -115,13 +115,36 @@ class SeriesProgress {
       nextIsOwned = false;
     }
 
-    missing = _missingVolumes(numbered);
+    missing = [
+      ..._missingVolumes(numbered).map((e) => '$e'),
+      ..._missingPair(allBooks, VolumeKind.upperLower, '上', '下'),
+      ..._missingPair(allBooks, VolumeKind.firstLast, '前編', '後編'),
+    ];
   }
 
   double? readUpTo;
   double? next;
   bool nextIsOwned = false;
-  List<int> missing = const [];
+
+  // e.g. "3", "下"
+  List<String> missing = const [];
+
+  // only 上 or only 下, 中 can't be known to be missing
+  static List<String> _missingPair(
+    List<Book> books,
+    VolumeKind kind,
+    String first,
+    String last,
+  ) {
+    final volumes = books
+        .where((e) => e.seriesInfo.kind == kind)
+        .map((e) => e.seriesInfo.volume)
+        .toSet();
+
+    if (volumes.contains(1) && !volumes.contains(3)) return [last];
+    if (volumes.contains(3) && !volumes.contains(1)) return [first];
+    return const [];
+  }
 
   static List<int> _missingVolumes(Set<double> volumes) {
     if (volumes.isEmpty) return const [];

@@ -65,7 +65,7 @@ void main() {
       expect(progress.readUpTo, 2);
       expect(progress.next, 4);
       expect(progress.nextIsOwned, true);
-      expect(progress.missing, [3]);
+      expect(progress.missing, ['3']);
     });
 
     test('suggests the volume after the last one read', () {
@@ -78,10 +78,12 @@ void main() {
     });
 
     test('ignores 上・下 and unlikely numbers', () {
-      expect(
-        SeriesProgress([_book('ノルウェイの森 上'), _book('ノルウェイの森 下')]).readUpTo,
-        null,
-      );
+      final upperLower =
+          SeriesProgress([_book('ノルウェイの森 上'), _book('ノルウェイの森 下')]);
+      expect(upperLower.readUpTo, null);
+      expect(upperLower.missing, isEmpty);
+      expect(SeriesProgress([_book('ノルウェイの森 上')]).missing, ['下']);
+      expect(SeriesProgress([_book('1Q84 BOOK1(後編)')]).missing, ['前編']);
       expect(SeriesProgress([_book('Apollo 1'), _book('Apollo 500')]).missing,
           isEmpty);
     });

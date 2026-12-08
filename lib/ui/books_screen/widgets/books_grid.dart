@@ -22,6 +22,8 @@ class BooksGrid extends StatefulWidget {
     required this.gridSize,
     required this.titleOverCover,
     this.seriesGroups,
+    this.enableSelection = true,
+    this.filteredBooksCount,
   });
 
   final List<Book> books;
@@ -33,6 +35,12 @@ class BooksGrid extends StatefulWidget {
 
   // the series of the books that stand for a series, by book id
   final Map<int, SeriesGroup>? seriesGroups;
+
+  // multi-select by long-pressing a book
+  final bool enableSelection;
+
+  // e.g. the number of books when a series is shown as one book
+  final int? filteredBooksCount;
 
   @override
   State<BooksGrid> createState() => _BooksGridState();
@@ -61,6 +69,7 @@ class _BooksGridState extends State<BooksGrid>
 
   onLongPressed(int index) {
     if (widget.books[index].id == null) return;
+    if (!widget.enableSelection) return;
     if (widget.seriesGroups?[widget.books[index].id] != null) return;
 
     context.read<SelectedBooksCubit>().onBookPressed(widget.books[index].id!);
@@ -92,7 +101,7 @@ class _BooksGridState extends State<BooksGrid>
     return CustomScrollView(
       slivers: [
         NumberOfBooks(
-          filteredBooksCount: widget.books.length,
+          filteredBooksCount: widget.filteredBooksCount ?? widget.books.length,
           allBooksCount: widget.allBooksCount,
         ),
         BlocBuilder<SelectedBooksCubit, List<int>>(builder: (context, list) {
