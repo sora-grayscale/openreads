@@ -1,4 +1,5 @@
 import 'package:openreads/core/constants/enums/book_status.dart';
+import 'package:openreads/core/helpers/book_sorting.dart';
 import 'package:openreads/core/helpers/helpers.dart';
 import 'package:openreads/core/helpers/series_parser.dart';
 import 'package:openreads/model/book.dart';
@@ -69,7 +70,11 @@ List<Book> groupByAuthor(List<Book> sorted, {required bool isAsc}) {
     byAuthor.putIfAbsent(_authorKey(book), () => []).add(book);
   }
 
-  final authors = byAuthor.keys.toList()..sort();
+  // by the reading of Japanese names (五十音順)
+  final sortKeys = authorSortKeys(sorted);
+  String sortKey(String author) => sortKeys[byAuthor[author]!.first]!;
+  final authors = byAuthor.keys.toList()
+    ..sort((a, b) => sortKey(a).compareTo(sortKey(b)));
   return [
     for (final author in isAsc ? authors : authors.reversed)
       ...byAuthor[author]!,

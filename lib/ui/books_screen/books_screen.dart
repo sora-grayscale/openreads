@@ -391,10 +391,11 @@ class _BooksScreenState extends State<BooksScreen>
     required bool ignoreArticles,
   }) {
     final titleKeys = titleSortKeys(list, ignoreArticles);
+    // by the reading of Japanese names (五十音順)
+    final authorKeys = authorSortKeys(list);
 
     list.sort((a, b) {
-      int authorSorting = removeDiacritics(a.author.toString().toLowerCase())
-          .compareTo(removeDiacritics(b.author.toString().toLowerCase()));
+      int authorSorting = authorKeys[a]!.compareTo(authorKeys[b]!);
       if (authorSorting == 0) {
         // secondary sorting, by title with the volumes of a series in order
         // (not by release date, which would mix series of the same author)

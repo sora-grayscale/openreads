@@ -74,10 +74,19 @@ class DatabaseController {
     // filtered here as SQLite can't ignore accents
     final normalizedQuery = normalizeForSearch(query);
 
+    // e.g. "ひがしの" finds "東野圭吾" with the reading "ヒガシノケイゴ"
+    final foldedQuery = kanaFold(normalizedQuery);
+
     return result
         .map((item) => Book.fromJSON(item))
-        .where((book) => [book.title, book.subtitle ?? '', book.author].any(
-            (value) => normalizeForSearch(value).contains(normalizedQuery)))
+        .where((book) => [
+              book.title,
+              book.subtitle ?? '',
+              book.author,
+              book.titleReading ?? '',
+              book.authorReading ?? '',
+            ].any((value) =>
+                kanaFold(normalizeForSearch(value)).contains(foldedQuery)))
         .toList();
   }
 

@@ -1,12 +1,29 @@
 import 'package:openreads/core/helpers/helpers.dart';
 import 'package:openreads/model/book.dart';
 
+/// Katakana to hiragana, lowercase, without spaces, so "トキノニジ",
+/// "ときのにじ" and "トキ ノ ニジ" are the same
+String kanaFold(String text) {
+  final buffer = StringBuffer();
+  for (final rune in text.toLowerCase().runes) {
+    if (rune >= 0x30A1 && rune <= 0x30F6) {
+      buffer.writeCharCode(rune - 0x60);
+    } else if (rune != 0x20 && rune != 0x3000 && rune != 0x09) {
+      buffer.writeCharCode(rune);
+    }
+  }
+  return buffer.toString();
+}
+
 /// Sorts by title with volumes in order (1, 2, …, 10), e.g. "One piece 巻2"
-/// before "One piece 巻10". The keys are made once per book, not once per
-/// comparison, because there can be thousands of books.
+/// before "One piece 巻10", and by the reading of Japanese titles
+/// (五十音順). The keys are made once per book, not once per comparison,
+/// because there can be thousands of books.
 class TitleSortKey implements Comparable<TitleSortKey> {
-  TitleSortKey(Book book, bool ignoreArticles)
-      : base = getTitleSortKey(book.seriesInfo.baseTitle, ignoreArticles),
+  TitleSortKey(Book book, bool ignoreArticles, {String? reading})
+      : base = kanaFold(
+          getTitleSortKey(reading ?? book.seriesInfo.baseTitle, ignoreArticles),
+        ),
         volume = book.seriesInfo.volume,
         full = getTitleSortKey(book.title, ignoreArticles);
 
@@ -32,9 +49,45 @@ class TitleSortKey implements Comparable<TitleSortKey> {
 }
 
 Map<Book, TitleSortKey> titleSortKeys(List<Book> books, bool ignoreArticles) {
+  // a reading of one volume is used for the volumes added without one,
+  // so they stay together
+  final readings = <String, String>{};
+  for (final book in books) {
+    final reading = book.titleReading;
+    if (reading != null && reading.isNotEmpty) {
+      readings.putIfAbsent(_titleGroup(book), () => reading);
+    }
+  }
+
   final keys = Map<Book, TitleSortKey>.identity();
   for (final book in books) {
-    keys[book] = TitleSortKey(book, ignoreArticles);
+    keys[book] = TitleSortKey(
+      book,
+      ignoreArticles,
+      reading: readings[_titleGroup(book)],
+    );
+  }
+  return keys;
+}
+
+String _titleGroup(Book book) =>
+    book.seriesInfo.seriesKey ?? normalizeForSearch(book.title);
+
+/// The reading of the author, or the author, e.g. for "東野圭吾" (with or
+/// without a reading) "ひがしのけいご"
+Map<Book, String> authorSortKeys(List<Book> books) {
+  final readings = <String, String>{};
+  for (final book in books) {
+    final reading = book.authorReading;
+    if (reading != null && reading.isNotEmpty) {
+      readings.putIfAbsent(normalizeForSearch(book.author), () => reading);
+    }
+  }
+
+  final keys = Map<Book, String>.identity();
+  for (final book in books) {
+    final author = normalizeForSearch(book.author);
+    keys[book] = kanaFold(readings[author] ?? author);
   }
   return keys;
 }
