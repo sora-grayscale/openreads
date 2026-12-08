@@ -1,4 +1,5 @@
 import 'package:openreads/core/constants/enums/enums.dart';
+import 'package:openreads/core/helpers/book_sorting.dart';
 import 'package:openreads/core/helpers/helpers.dart';
 import 'package:openreads/database/database_provider.dart';
 import 'package:openreads/model/book.dart';
@@ -242,10 +243,16 @@ class DatabaseController {
 
     final normalizedAuthor = normalizeForSearch(author);
 
-    return result
+    final books = result
         .map((item) => Book.fromJSON(item))
         .where((book) => normalizeForSearch(book.author) == normalizedAuthor)
         .toList();
+
+    // the volumes of a series in order
+    final titleKeys = titleSortKeys(books, false);
+    books.sort((a, b) => titleKeys[a]!.compareTo(titleKeys[b]!));
+
+    return books;
   }
 
   Future<List<Book>> getBooksWithSamePublisher(String publisher) async {

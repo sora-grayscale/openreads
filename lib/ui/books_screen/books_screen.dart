@@ -6,6 +6,7 @@ import 'package:openreads/core/constants/enums/book_format.dart';
 import 'package:openreads/core/constants/enums/book_status.dart';
 import 'package:openreads/core/constants/enums/display_type.dart';
 import 'package:openreads/core/constants/enums/sort_type.dart';
+import 'package:openreads/core/helpers/book_sorting.dart';
 import 'package:openreads/core/helpers/helpers.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/bloc/sort_bloc/sort_finished_books_bloc.dart';
@@ -373,12 +374,11 @@ class _BooksScreenState extends State<BooksScreen>
     required bool isAsc,
     required bool ignoreArticles,
   }) {
+    // volumes of a series in order, e.g. 1, 2, …, 10
+    final keys = titleSortKeys(list, ignoreArticles);
     isAsc
-        ? list.sort((a, b) => getTitleSortKey(a.title, ignoreArticles)
-            .compareTo(getTitleSortKey(b.title, ignoreArticles)))
-        : list.sort((b, a) => getTitleSortKey(a.title, ignoreArticles)
-            .compareTo(getTitleSortKey(b.title, ignoreArticles)));
-    // no secondary sorting
+        ? list.sort((a, b) => keys[a]!.compareTo(keys[b]!))
+        : list.sort((b, a) => keys[a]!.compareTo(keys[b]!));
 
     return list;
   }
@@ -388,33 +388,18 @@ class _BooksScreenState extends State<BooksScreen>
     required bool isAsc,
     required bool ignoreArticles,
   }) {
+    final titleKeys = titleSortKeys(list, ignoreArticles);
+
     list.sort((a, b) {
       int authorSorting = removeDiacritics(a.author.toString().toLowerCase())
           .compareTo(removeDiacritics(b.author.toString().toLowerCase()));
-      if (!isAsc) {
-        authorSorting *= -1;
-      } // descending
       if (authorSorting == 0) {
-        // secondary sorting, by release date
-        int releaseSorting = 0;
-        if ((a.publicationYear != null) && (b.publicationYear != null)) {
-          releaseSorting = a.publicationYear!.compareTo(b.publicationYear!);
-          if (!isAsc) {
-            releaseSorting *= -1;
-          }
-        }
-        if (releaseSorting == 0) {
-          // tertiary sorting, by title
-          int titleSorting = getTitleSortKey(a.title, ignoreArticles)
-              .compareTo(getTitleSortKey(b.title, ignoreArticles));
-          if (!isAsc) {
-            titleSorting *= -1;
-          }
-          return titleSorting;
-        }
-        return releaseSorting;
+        // secondary sorting, by title with the volumes of a series in order
+        // (not by release date, which would mix series of the same author)
+        authorSorting = titleKeys[a]!.compareTo(titleKeys[b]!);
       }
-      return authorSorting;
+
+      return isAsc ? authorSorting : -authorSorting;
     });
 
     return list;

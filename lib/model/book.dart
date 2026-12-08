@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
+import 'package:openreads/core/helpers/series_parser.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/main.dart';
 import 'package:openreads/model/reading.dart';
@@ -34,6 +35,13 @@ class Book {
   List<Reading> readings;
   DateTime dateAdded;
   DateTime dateModified;
+
+  // the series and volume found in the title, e.g. "One piece 巻1"
+  late final SeriesInfo seriesInfo = parseSeriesInfo(
+    title: title,
+    subtitle: subtitle,
+    author: author,
+  );
 
   Book({
     this.id,
