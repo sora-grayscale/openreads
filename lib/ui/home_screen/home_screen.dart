@@ -21,6 +21,7 @@ import 'package:openreads/model/book.dart';
 import 'package:openreads/ui/add_book_screen/add_book_screen.dart';
 import 'package:openreads/ui/books_screen/books_screen.dart';
 import 'package:openreads/ui/display_screen/display_screen.dart';
+import 'package:openreads/ui/bulk_scan_screen/bulk_scan_screen.dart';
 import 'package:openreads/ui/library_check_screen/library_check_screen.dart';
 import 'package:openreads/ui/search_ol_screen/search_ol_screen.dart';
 import 'package:openreads/ui/search_page/search_page.dart';
@@ -138,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
             searchInOpenLibrary: _searchInOpenLibrary,
             scanBarcode: _scanBarcode,
             checkLibrary: _checkLibrary,
+            bulkScan: _bulkScan,
           );
         },
       );
@@ -151,6 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
             searchInOpenLibrary: _searchInOpenLibrary,
             scanBarcode: _scanBarcode,
             checkLibrary: _checkLibrary,
+            bulkScan: _bulkScan,
           );
         },
       );
@@ -207,6 +210,19 @@ class _HomeScreenState extends State<HomeScreen> {
           scan: true,
           status: _getStatusForNewBook(),
         ),
+      ),
+    );
+  }
+
+  Future<void> _bulkScan() async {
+    Navigator.pop(context);
+    await Future.delayed(const Duration(milliseconds: 100));
+    if (!mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => BulkScanScreen(status: _getStatusForNewBook()),
       ),
     );
   }

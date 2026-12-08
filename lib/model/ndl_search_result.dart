@@ -189,6 +189,28 @@ class NDLSearchResult {
   // e.g. "文春文庫", tells a paperback apart from the hardcover
   final String? series;
 
+  /// Fills what this book doesn't have from another record of the same book,
+  /// e.g. the number of pages from NDL Search for a book found in openBD
+  NDLSearchResult mergedWith(NDLSearchResult other) {
+    // openBD titles can already have the volume, e.g. "One piece 巻1"
+    final otherSubtitle = other.subtitle;
+    final addSubtitle = subtitle == null &&
+        otherSubtitle != null &&
+        !title.contains(otherSubtitle);
+
+    return NDLSearchResult(
+      title: title,
+      subtitle: addSubtitle ? otherSubtitle : subtitle,
+      authors: authors.isNotEmpty ? authors : other.authors,
+      publisher: publisher ?? other.publisher,
+      publicationYear: publicationYear ?? other.publicationYear,
+      pages: pages ?? other.pages,
+      coverUrl: coverUrl ?? other.coverUrl,
+      isbn: isbn ?? other.isbn,
+      series: series ?? other.series,
+    );
+  }
+
   factory NDLSearchResult.fromXml(XmlElement item, {String? isbn}) {
     String? text(String name, String namespace) {
       final elements = item.findElements(name, namespaceUri: namespace);

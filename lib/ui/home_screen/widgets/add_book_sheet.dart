@@ -12,6 +12,7 @@ class AddBookSheet extends StatefulWidget {
     required this.searchInOpenLibrary,
     required this.scanBarcode,
     this.checkLibrary,
+    this.bulkScan,
   });
 
   final Function() addManually;
@@ -20,6 +21,9 @@ class AddBookSheet extends StatefulWidget {
 
   // scan books to see if they are in the library
   final Function()? checkLibrary;
+
+  // scan many books and add them all at once
+  final Function()? bulkScan;
 
   @override
   State<AddBookSheet> createState() => _AddBookSheetState();
@@ -76,6 +80,16 @@ class _AddBookSheetState extends State<AddBookSheet> {
                 onTap: widget.scanBarcode,
               ),
             ),
+            if (widget.bulkScan != null &&
+                (Platform.isAndroid || Platform.isIOS))
+              ListTile(
+                title: Text(LocaleKeys.bulk_scan.tr()),
+                leading: FaIcon(
+                  FontAwesomeIcons.layerGroup,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                onTap: widget.bulkScan,
+              ),
             if (widget.checkLibrary != null &&
                 (Platform.isAndroid || Platform.isIOS))
               ListTile(

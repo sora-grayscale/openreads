@@ -332,5 +332,9 @@
     "not_in_library": "Not in your library",
     "looking_up_book": "Looking up the book…",
     "book_details_not_found": "no details found",
-    "series_volumes_in_library": "Volumes of this series in your library: {}"
+    "series_volumes_in_library": "Volumes of this series in your library: {}",
+    "bulk_scan": "Scan many books",
+    "bulk_scan_hint": "Scan the barcodes of books one after another, then add them all at once. Books already in your library are skipped.",
+    "bulk_scan_not_found": "Not found, tap to search",
+    "add_books_count": "Add {}"
 }
