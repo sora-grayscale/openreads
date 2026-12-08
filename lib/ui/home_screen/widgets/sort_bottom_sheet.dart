@@ -418,6 +418,13 @@ class _SortBottomSheetState extends State<SortBottomSheet> {
         const SizedBox(height: 5),
         _buildIgnoreArticlesSwitch(bookStatus, sortState.ignoreArticles),
         const SizedBox(height: 5),
+        Text(
+          LocaleKeys.group_books_by.tr(),
+          style: const TextStyle(fontSize: 16),
+        ),
+        const SizedBox(height: 5),
+        _buildGrouping(bookStatus, sortState.grouping),
+        const SizedBox(height: 5),
         if (bookStatus == BookStatus.read)
           _buildOnlyFavouriteSwitch(bookStatus, sortState.onlyFavourite),
         const SizedBox(height: 5),
@@ -433,6 +440,34 @@ class _SortBottomSheetState extends State<SortBottomSheet> {
         _buildFilterTagsAsAnd(bookStatus, sortState.filterTagsAsAnd),
         _buildFilterOutTags(bookStatus, sortState.filterOutTags),
       ],
+    );
+  }
+
+  // volumes of a series or books of an author shown together
+  Widget _buildGrouping(BookStatus bookStatus, BookGrouping grouping) {
+    String label(BookGrouping grouping) {
+      switch (grouping) {
+        case BookGrouping.none:
+          return LocaleKeys.grouping_none.tr();
+        case BookGrouping.series:
+          return LocaleKeys.grouping_series.tr();
+        case BookGrouping.author:
+          return LocaleKeys.grouping_author.tr();
+      }
+    }
+
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<BookGrouping>(
+        showSelectedIcon: false,
+        segments: [
+          for (final value in BookGrouping.values)
+            ButtonSegment(value: value, label: Text(label(value))),
+        ],
+        selected: {grouping},
+        onSelectionChanged: (selected) => _getBlocProvider(bookStatus)
+            .add(ChangeGroupingEvent(selected.first)),
+      ),
     );
   }
 

@@ -3,11 +3,13 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:openreads/core/constants/enums/book_format.dart';
+import 'package:openreads/core/constants/enums/book_grouping.dart';
 import 'package:openreads/core/constants/enums/book_status.dart';
 import 'package:openreads/core/constants/enums/display_type.dart';
 import 'package:openreads/core/constants/enums/sort_type.dart';
 import 'package:openreads/core/helpers/book_sorting.dart';
 import 'package:openreads/core/helpers/helpers.dart';
+import 'package:openreads/core/helpers/series_grouping.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/bloc/sort_bloc/sort_finished_books_bloc.dart';
 import 'package:openreads/logic/bloc/sort_bloc/sort_for_later_books_bloc.dart';
@@ -755,6 +757,36 @@ class _BooksScreenState extends State<BooksScreen>
     return booksWithPublicationDate + booksWithoutPublicationDate;
   }
 
+  // a series is shown as its newest volume with the title of the series
+  // and the number of books
+  List<Book> _group(
+    List<Book> sorted,
+    SortState sortState,
+    Map<int, SeriesGroup> seriesGroups,
+  ) {
+    switch (sortState.grouping) {
+      case BookGrouping.none:
+        return sorted;
+      case BookGrouping.author:
+        // authors A–Z, unless the books are sorted by author Z–A
+        return groupByAuthor(
+          sorted,
+          isAsc: sortState.sortType != SortType.byAuthor || sortState.isAsc,
+        );
+      case BookGrouping.series:
+        return groupSeries(sorted, seriesGroups).map((book) {
+          final group = seriesGroups[book.id];
+          if (group == null) return book;
+
+          return book.copyWith(
+            title: group.title,
+            subtitle: LocaleKeys.series_books_count
+                .tr(args: ['${group.books.length}']),
+          );
+        }).toList();
+    }
+  }
+
   bool _displayIsGrid(DisplayState state) {
     return state.type == DisplayType.grid ||
         state.type == DisplayType.detailedGrid;
@@ -880,32 +912,31 @@ class _BooksScreenState extends State<BooksScreen>
             return const ThisListIsEmpty();
           }
 
+          final sorted = sorting != null
+              ? sorting(state: sortState, list: snapshot.data!)
+              : snapshot.data!;
+          final seriesGroups = <int, SeriesGroup>{};
+          final books = _group(sorted, sortState, seriesGroups);
+
           return BlocBuilder<DisplayCubit, DisplayState>(
             builder: (context, displayState) {
               if (_displayIsGrid(displayState)) {
                 return BooksGrid(
-                  books: sorting != null
-                      ? sorting(
-                          state: sortState,
-                          list: snapshot.data!,
-                        )
-                      : snapshot.data!,
+                  books: books,
                   listNumber: listNumber,
                   allBooksCount: snapshot.data!.length,
                   gridType: displayState.type,
                   gridSize: displayState.gridSize,
                   titleOverCover: displayState.showTitleOverCover,
+                  seriesGroups: seriesGroups,
                 );
               } else {
                 return BooksList(
-                  books: sorting != null
-                      ? sorting(
-                          state: sortState,
-                          list: snapshot.data!,
-                        )
-                      : snapshot.data!,
+                  books: books,
                   listNumber: listNumber,
                   allBooksCount: snapshot.data!.length,
+                  seriesGroups: seriesGroups,
+                  showAuthorHeaders: sortState.grouping == BookGrouping.author,
                 );
               }
             },

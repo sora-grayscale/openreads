@@ -1,0 +1,115 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:openreads/core/constants/enums/enums.dart';
+import 'package:openreads/core/helpers/book_sorting.dart';
+import 'package:openreads/core/helpers/series_grouping.dart';
+import 'package:openreads/generated/locale_keys.g.dart';
+import 'package:openreads/logic/cubit/display_cubit.dart';
+import 'package:openreads/main.dart';
+import 'package:openreads/model/book.dart';
+import 'package:openreads/ui/books_screen/widgets/widgets.dart';
+
+/// All the volumes of a series, of any status, with what's been read
+/// and what's missing
+class SeriesScreen extends StatelessWidget {
+  const SeriesScreen({
+    super.key,
+    required this.seriesKey,
+    required this.title,
+  });
+
+  final String seriesKey;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          title,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: StreamBuilder<List<Book>>(
+        stream: bookCubit.allBooks,
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final books = snapshot.data!
+              .where((e) => e.seriesInfo.seriesKey == seriesKey)
+              .toList();
+          final keys = titleSortKeys(books, false);
+          books.sort((a, b) => keys[a]!.compareTo(keys[b]!));
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildProgress(context, SeriesProgress(books), books.length),
+              Expanded(child: _buildBooks(books)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildProgress(
+    BuildContext context,
+    SeriesProgress progress,
+    int count,
+  ) {
+    final readUpTo = progress.readUpTo;
+    final next = progress.next;
+
+    final lines = [
+      [
+        LocaleKeys.series_books_count.tr(args: ['$count']),
+        if (readUpTo != null)
+          LocaleKeys.series_read_up_to.tr(args: [formatVolume(readUpTo)]),
+        if (next != null)
+          (progress.nextIsOwned
+                  ? LocaleKeys.series_next_volume
+                  : LocaleKeys.series_next_volume_not_owned)
+              .tr(args: [formatVolume(next)]),
+      ].join(' · '),
+      if (progress.missing.isNotEmpty)
+        LocaleKeys.series_missing_volumes
+            .tr(args: [progress.missing.join(', ')]),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final line in lines)
+            Text(line, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBooks(List<Book> books) {
+    return BlocBuilder<DisplayCubit, DisplayState>(
+      builder: (context, displayState) {
+        if (displayState.type == DisplayType.grid ||
+            displayState.type == DisplayType.detailedGrid) {
+          return BooksGrid(
+            books: books,
+            listNumber: 7,
+            allBooksCount: books.length,
+            gridType: displayState.type,
+            gridSize: displayState.gridSize,
+            titleOverCover: displayState.showTitleOverCover,
+          );
+        }
+
+        return BooksList(books: books, listNumber: 7);
+      },
+    );
+  }
+}

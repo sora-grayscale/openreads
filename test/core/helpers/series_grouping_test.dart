@@ -1,0 +1,94 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:openreads/core/constants/enums/enums.dart';
+import 'package:openreads/core/helpers/series_grouping.dart';
+import 'package:openreads/model/book.dart';
+
+var _nextId = 1;
+
+Book _book(
+  String title, {
+  String author = '尾田栄一郎',
+  BookStatus status = BookStatus.read,
+}) =>
+    Book(
+      id: _nextId++,
+      title: title,
+      author: author,
+      status: status,
+      readings: [],
+      dateAdded: DateTime(2026),
+      dateModified: DateTime(2026),
+    );
+
+void main() {
+  group('groupSeries', () {
+    test('shows a series of two or more books as its newest volume', () {
+      final one = _book('One piece 1');
+      final three = _book('One piece 3');
+      final other = _book('容疑者Xの献身', author: '東野圭吾');
+      final single = _book('鬼滅の刃 1', author: '吾峠呼世晴');
+
+      final groups = <int, SeriesGroup>{};
+      final result = groupSeries([one, other, three, single], groups);
+
+      expect(result, [three, other, single]);
+      expect(groups.keys, [three.id]);
+      expect(groups[three.id]!.books, [one, three]);
+      expect(groups[three.id]!.title, 'One piece');
+    });
+  });
+
+  group('groupByAuthor', () {
+    test('keeps the order within an author', () {
+      final b1 = _book('B 1', author: 'b');
+      final a1 = _book('A 1', author: 'a');
+      final b2 = _book('B 2', author: 'b');
+
+      final grouped = groupByAuthor([b1, a1, b2], isAsc: true);
+      expect(grouped, [a1, b1, b2]);
+      expect(
+        [for (var i = 0; i < grouped.length; i++) startsNewAuthor(grouped, i)],
+        [true, true, false],
+      );
+      expect(groupByAuthor([b1, a1, b2], isAsc: false), [b1, b2, a1]);
+    });
+  });
+
+  group('SeriesProgress', () {
+    test('finds the last volume read and the next one', () {
+      final progress = SeriesProgress([
+        _book('One piece 1'),
+        _book('One piece 2'),
+        _book('One piece 4', status: BookStatus.forLater),
+      ]);
+
+      expect(progress.readUpTo, 2);
+      expect(progress.next, 4);
+      expect(progress.nextIsOwned, true);
+      expect(progress.missing, [3]);
+    });
+
+    test('suggests the volume after the last one read', () {
+      final progress =
+          SeriesProgress([_book('One piece 1'), _book('One piece 2')]);
+
+      expect(progress.next, 3);
+      expect(progress.nextIsOwned, false);
+      expect(progress.missing, isEmpty);
+    });
+
+    test('ignores 上・下 and unlikely numbers', () {
+      expect(
+        SeriesProgress([_book('ノルウェイの森 上'), _book('ノルウェイの森 下')]).readUpTo,
+        null,
+      );
+      expect(SeriesProgress([_book('Apollo 1'), _book('Apollo 500')]).missing,
+          isEmpty);
+    });
+  });
+
+  test('formatVolume', () {
+    expect(formatVolume(3), '3');
+    expect(formatVolume(10.5), '10.5');
+  });
+}

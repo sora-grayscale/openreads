@@ -314,5 +314,14 @@
     "japanese_book_search_failed": "Could not reach NDL Search",
     "japanese_book_search_failed_description": "Open Library often has only romanized titles of Japanese books. NDL Search may limit requests for a moment, so trying again usually works.",
     "search_open_library": "Search Open Library",
-    "loading_more_book_details": "Getting the number of pages and other details from NDL Search…"
+    "loading_more_book_details": "Getting the number of pages and other details from NDL Search…",
+    "group_books_by": "Group",
+    "grouping_none": "None",
+    "grouping_series": "Series",
+    "grouping_author": "Author",
+    "series_books_count": "{} books",
+    "series_read_up_to": "Read up to volume {}",
+    "series_next_volume": "Next: volume {}",
+    "series_next_volume_not_owned": "Next: volume {} (not in your library)",
+    "series_missing_volumes": "Missing volumes: {}"
 }

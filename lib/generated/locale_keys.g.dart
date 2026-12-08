@@ -319,4 +319,13 @@ abstract class LocaleKeys {
       'japanese_book_search_failed_description';
   static const search_open_library = 'search_open_library';
   static const loading_more_book_details = 'loading_more_book_details';
+  static const group_books_by = 'group_books_by';
+  static const grouping_none = 'grouping_none';
+  static const grouping_series = 'grouping_series';
+  static const grouping_author = 'grouping_author';
+  static const series_books_count = 'series_books_count';
+  static const series_read_up_to = 'series_read_up_to';
+  static const series_next_volume = 'series_next_volume';
+  static const series_next_volume_not_owned = 'series_next_volume_not_owned';
+  static const series_missing_volumes = 'series_missing_volumes';
 }

@@ -1,0 +1,144 @@
+import 'package:openreads/core/constants/enums/book_status.dart';
+import 'package:openreads/core/helpers/helpers.dart';
+import 'package:openreads/core/helpers/series_parser.dart';
+import 'package:openreads/model/book.dart';
+
+/// Two or more books with the same series key, by volume
+class SeriesGroup {
+  SeriesGroup(this.key, List<Book> books) : books = [...books]..sort(_byVolume);
+
+  final String key;
+  final List<Book> books;
+
+  String get title => books.last.seriesInfo.baseTitle;
+
+  // the cover of the newest volume is shown for the series
+  Book get latest => books.last;
+}
+
+int _byVolume(Book a, Book b) =>
+    (a.seriesInfo.volume ?? 0).compareTo(b.seriesInfo.volume ?? 0);
+
+/// Series of two or more books, by series key
+Map<String, SeriesGroup> findSeries(Iterable<Book> books) {
+  final byKey = <String, List<Book>>{};
+  for (final book in books) {
+    final key = book.seriesInfo.seriesKey;
+    if (key == null) continue;
+    byKey.putIfAbsent(key, () => []).add(book);
+  }
+
+  return {
+    for (final entry in byKey.entries)
+      if (entry.value.length > 1)
+        entry.key: SeriesGroup(entry.key, entry.value),
+  };
+}
+
+/// Replaces the books of each series with one book where the first of them
+/// was in the sorted list. [groupsByBookId] gets the series of that book.
+List<Book> groupSeries(
+  List<Book> sorted,
+  Map<int, SeriesGroup> groupsByBookId,
+) {
+  final series = findSeries(sorted);
+  final shown = <String>{};
+  final result = <Book>[];
+
+  for (final book in sorted) {
+    final group = series[book.seriesInfo.seriesKey];
+    if (group == null) {
+      result.add(book);
+      continue;
+    }
+    if (!shown.add(group.key)) continue;
+
+    final latest = group.latest;
+    if (latest.id != null) groupsByBookId[latest.id!] = group;
+    result.add(latest);
+  }
+
+  return result;
+}
+
+/// Puts the books of each author together, keeping the sorted order within
+/// an author. Authors are in the order of their names.
+List<Book> groupByAuthor(List<Book> sorted, {required bool isAsc}) {
+  final byAuthor = <String, List<Book>>{};
+  for (final book in sorted) {
+    byAuthor.putIfAbsent(_authorKey(book), () => []).add(book);
+  }
+
+  final authors = byAuthor.keys.toList()..sort();
+  return [
+    for (final author in isAsc ? authors : authors.reversed)
+      ...byAuthor[author]!,
+  ];
+}
+
+/// Whether the book starts a new author in a list made by [groupByAuthor]
+bool startsNewAuthor(List<Book> books, int index) =>
+    index == 0 || _authorKey(books[index - 1]) != _authorKey(books[index]);
+
+String _authorKey(Book book) => normalizeForSearch(book.author);
+
+/// What has been read of a series and what's missing,
+/// from all the books of the series (of any status)
+class SeriesProgress {
+  SeriesProgress(List<Book> allBooks) {
+    // 上・下 aren't numbers to count
+    final books =
+        allBooks.where((e) => e.seriesInfo.kind == VolumeKind.number).toList();
+    final numbered =
+        books.map((e) => e.seriesInfo.volume).whereType<double>().toSet();
+
+    final read = books
+        .where((e) => e.status == BookStatus.read)
+        .map((e) => e.seriesInfo.volume)
+        .whereType<double>();
+    readUpTo = read.isNotEmpty ? read.reduce((a, b) => a > b ? a : b) : null;
+
+    // the first volume after the last one read that isn't read yet
+    final unread = books
+        .where((e) =>
+            e.status != BookStatus.read &&
+            e.seriesInfo.volume != null &&
+            (readUpTo == null || e.seriesInfo.volume! > readUpTo!))
+        .map((e) => e.seriesInfo.volume!)
+        .toList()
+      ..sort();
+    if (unread.isNotEmpty) {
+      next = unread.first;
+      nextIsOwned = true;
+    } else if (readUpTo != null && readUpTo! == readUpTo!.roundToDouble()) {
+      next = readUpTo! + 1;
+      nextIsOwned = false;
+    }
+
+    missing = _missingVolumes(numbered);
+  }
+
+  double? readUpTo;
+  double? next;
+  bool nextIsOwned = false;
+  List<int> missing = const [];
+
+  static List<int> _missingVolumes(Set<double> volumes) {
+    if (volumes.isEmpty) return const [];
+
+    final last = volumes.reduce((a, b) => a > b ? a : b).floor();
+    // e.g. a number in the title that isn't a volume
+    if (last > 300) return const [];
+
+    final missing = [
+      for (var i = 1; i < last; i++)
+        if (!volumes.contains(i.toDouble())) i,
+    ];
+    return missing.length > 50 ? const [] : missing;
+  }
+}
+
+/// e.g. "3" or "10.5"
+String formatVolume(double volume) => volume == volume.roundToDouble()
+    ? volume.toInt().toString()
+    : volume.toString();

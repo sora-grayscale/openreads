@@ -3,12 +3,14 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
+import 'package:openreads/core/helpers/series_grouping.dart';
 import 'package:openreads/logic/cubit/current_book_cubit.dart';
 import 'package:openreads/logic/cubit/display_cubit.dart';
 import 'package:openreads/logic/cubit/selected_books_cubit.dart';
 import 'package:openreads/model/book.dart';
 import 'package:openreads/ui/book_screen/book_screen.dart';
 import 'package:openreads/ui/books_screen/widgets/widgets.dart';
+import 'package:openreads/ui/series_screen/series_screen.dart';
 
 class BooksGrid extends StatefulWidget {
   const BooksGrid({
@@ -19,6 +21,7 @@ class BooksGrid extends StatefulWidget {
     required this.gridType,
     required this.gridSize,
     required this.titleOverCover,
+    this.seriesGroups,
   });
 
   final List<Book> books;
@@ -28,6 +31,9 @@ class BooksGrid extends StatefulWidget {
   final int gridSize;
   final bool titleOverCover;
 
+  // the series of the books that stand for a series, by book id
+  final Map<int, SeriesGroup>? seriesGroups;
+
   @override
   State<BooksGrid> createState() => _BooksGridState();
 }
@@ -36,6 +42,7 @@ class _BooksGridState extends State<BooksGrid>
     with AutomaticKeepAliveClientMixin {
   _onPressed(int index, bool multiSelectMode, String heroTag) {
     if (widget.books[index].id == null) return;
+    if (_openSeries(index, multiSelectMode)) return;
 
     if (multiSelectMode) {
       context.read<SelectedBooksCubit>().onBookPressed(widget.books[index].id!);
@@ -54,8 +61,28 @@ class _BooksGridState extends State<BooksGrid>
 
   onLongPressed(int index) {
     if (widget.books[index].id == null) return;
+    if (widget.seriesGroups?[widget.books[index].id] != null) return;
 
     context.read<SelectedBooksCubit>().onBookPressed(widget.books[index].id!);
+  }
+
+  // a series is shown as its newest volume, which opens the series
+  bool _openSeries(int index, bool multiSelectMode) {
+    final group = widget.seriesGroups?[widget.books[index].id];
+    if (group == null) return false;
+
+    if (!multiSelectMode) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => SeriesScreen(
+            seriesKey: group.key,
+            title: group.title,
+          ),
+        ),
+      );
+    }
+    return true;
   }
 
   @override
@@ -121,6 +148,7 @@ class _BooksGridState extends State<BooksGrid>
                 fit: StackFit.expand,
                 children: [
                   _buildCard(index, heroTag, multiSelectMode),
+                  _buildSeriesCount(index),
                   _buildMultiSelectOverlay(
                     multiSelectMode,
                     list,
@@ -130,6 +158,34 @@ class _BooksGridState extends State<BooksGrid>
                 ],
               ));
         },
+      ),
+    );
+  }
+
+  // the number of books of a series
+  Widget _buildSeriesCount(int index) {
+    final group = widget.seriesGroups?[widget.books[index].id];
+    if (group == null) return const SizedBox();
+
+    final colorScheme = Theme.of(context).colorScheme;
+    return Positioned(
+      top: 6,
+      right: 6,
+      child: IgnorePointer(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: colorScheme.primary,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            '${group.books.length}',
+            style: TextStyle(
+              color: colorScheme.onPrimary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
       ),
     );
   }

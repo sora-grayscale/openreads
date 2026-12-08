@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:openreads/core/constants/enums/book_format.dart';
+import 'package:openreads/core/constants/enums/book_grouping.dart';
 import 'package:openreads/core/constants/enums/sort_type.dart';
 
 class SortState extends Equatable {
@@ -13,6 +14,7 @@ class SortState extends Equatable {
     this.bookType,
     this.filterOutTags = false,
     this.ignoreArticles = false,
+    this.grouping = BookGrouping.none,
   });
 
   final SortType sortType;
@@ -24,6 +26,7 @@ class SortState extends Equatable {
   final BookFormat? bookType;
   final bool filterOutTags;
   final bool ignoreArticles;
+  final BookGrouping grouping;
 
   SortState copyWith({
     SortType? sortType,
@@ -38,6 +41,7 @@ class SortState extends Equatable {
     bool resetBookType = false,
     bool? filterOutTags,
     bool? ignoreArticles,
+    BookGrouping? grouping,
   }) {
     return SortState(
       sortType: sortType ?? this.sortType,
@@ -49,6 +53,7 @@ class SortState extends Equatable {
       bookType: resetBookType ? null : bookType ?? this.bookType,
       filterOutTags: filterOutTags ?? this.filterOutTags,
       ignoreArticles: ignoreArticles ?? this.ignoreArticles,
+      grouping: grouping ?? this.grouping,
     );
   }
 
@@ -62,6 +67,8 @@ class SortState extends Equatable {
     final filterOutTags = json['filter_out_tags'] as bool;
     final bookType = json['filter_book_type'] as String?;
     final ignoreArticles = json['ignore_articles'] as bool? ?? false;
+    final grouping =
+        BookGrouping.values.asNameMap()[json['grouping']] ?? BookGrouping.none;
 
     final sortType = sortTypeInt < SortType.values.length
         ? SortType.values[sortTypeInt]
@@ -77,6 +84,7 @@ class SortState extends Equatable {
       bookType: bookType == null ? null : BookFormat.values.byName(bookType),
       filterOutTags: filterOutTags,
       ignoreArticles: ignoreArticles,
+      grouping: grouping,
     );
   }
 
@@ -91,6 +99,7 @@ class SortState extends Equatable {
       'filter_book_type': bookType?.name,
       'filter_out_tags': filterOutTags,
       'ignore_articles': ignoreArticles,
+      'grouping': grouping.name,
     };
   }
 
@@ -105,5 +114,6 @@ class SortState extends Equatable {
         bookType,
         filterOutTags,
         ignoreArticles,
+        grouping,
       ];
 }

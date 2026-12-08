@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:openreads/core/constants/enums/book_format.dart';
+import 'package:openreads/core/constants/enums/book_grouping.dart';
 import 'package:openreads/core/constants/enums/sort_type.dart';
 
 abstract class SortEvent extends Equatable {
@@ -83,4 +84,13 @@ class ChangeIgnoreArticlesEvent extends SortEvent {
 
   @override
   List<Object?> get props => [ignoreArticles];
+}
+
+class ChangeGroupingEvent extends SortEvent {
+  final BookGrouping grouping;
+
+  const ChangeGroupingEvent(this.grouping);
+
+  @override
+  List<Object?> get props => [grouping];
 }
