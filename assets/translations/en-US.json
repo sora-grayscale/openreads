@@ -382,5 +382,12 @@
     "ebook_badge": "E-book",
     "audiobook_badge": "Audio",
     "pin_book": "Pin to the top",
-    "unpin_book": "Unpin"
+    "unpin_book": "Unpin",
+    "check_new_volumes": "Check for new volumes",
+    "checking_new_volumes": "Checking {} / {}",
+    "new_volumes_found": "The next volumes are out",
+    "no_new_volumes": "No new volumes were found",
+    "new_volumes_hint": "Looks in NDL Search for the next volume of the series that aren't complete. It can take a while.",
+    "new_volumes_failed": "NDL Search couldn't be reached. Try again later.",
+    "add_to_wanted": "Want"
 }

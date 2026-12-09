@@ -128,6 +128,33 @@ class NDLSearchService {
     }
   }
 
+  /// Books with the title by the author published since [from]
+  /// ("2024" or "2024-10"), e.g. the new volumes of a series.
+  /// Returns null if NDL Search can't be reached.
+  Future<List<NDLSearchResult>?> searchSince({
+    required String title,
+    required String creator,
+    String? from,
+    int count = 100,
+  }) async {
+    final uri = Uri.parse(
+      '$baseUrl/api/opensearch?title=${Uri.encodeQueryComponent(title)}'
+      '&creator=${Uri.encodeQueryComponent(creator)}'
+      '${from != null ? '&from=${Uri.encodeQueryComponent(from)}' : ''}'
+      '&dpid=${Uri.encodeComponent(_dataProviders)}&mediatype=books'
+      '&cnt=$count',
+    );
+
+    try {
+      final response = await _getWithRetry(uri, searchTimeout);
+      if (response.statusCode != 200) return null;
+
+      return ndlSearchPageFromXml(utf8.decode(response.bodyBytes)).items;
+    } catch (e) {
+      return null;
+    }
+  }
+
   /// The first page of the general search. NDL Search sorts by title, so
   /// searching everything at once would show many unrelated books first.
   /// Instead it shows books with that title, or else books by an author of

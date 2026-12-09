@@ -387,4 +387,11 @@ abstract class LocaleKeys {
   static const audiobook_badge = 'audiobook_badge';
   static const pin_book = 'pin_book';
   static const unpin_book = 'unpin_book';
+  static const check_new_volumes = 'check_new_volumes';
+  static const checking_new_volumes = 'checking_new_volumes';
+  static const new_volumes_found = 'new_volumes_found';
+  static const no_new_volumes = 'no_new_volumes';
+  static const new_volumes_hint = 'new_volumes_hint';
+  static const new_volumes_failed = 'new_volumes_failed';
+  static const add_to_wanted = 'add_to_wanted';
 }

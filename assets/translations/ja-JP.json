@@ -355,5 +355,12 @@
     "ebook_badge": "電子",
     "audiobook_badge": "音声",
     "pin_book": "上にピン留め",
-    "unpin_book": "ピン留めを外す"
+    "unpin_book": "ピン留めを外す",
+    "check_new_volumes": "新刊をチェック",
+    "checking_new_volumes": "チェック中 {} / {}",
+    "new_volumes_found": "次の巻が出ています",
+    "no_new_volumes": "新しい巻は見つかりませんでした",
+    "new_volumes_hint": "完結していないシリーズの次の巻を NDL サーチで探します。時間がかかることがあります。",
+    "new_volumes_failed": "NDL サーチにつながりませんでした。しばらくしてからもう一度お試しください。",
+    "add_to_wanted": "欲しいに追加"
 }

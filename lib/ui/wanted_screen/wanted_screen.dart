@@ -10,6 +10,7 @@ import 'package:openreads/logic/cubit/current_book_cubit.dart';
 import 'package:openreads/main.dart';
 import 'package:openreads/model/book.dart';
 import 'package:openreads/ui/book_screen/book_screen.dart';
+import 'package:openreads/ui/wanted_screen/new_volumes_card.dart';
 
 /// The books with the tag ほしい, to buy. A bought book goes to 積読.
 class WantedScreen extends StatelessWidget {
@@ -34,17 +35,6 @@ class WantedScreen extends StatelessWidget {
         }
 
         final books = _wantedBooks(snapshot.data!);
-        if (books.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(
-                LocaleKeys.no_wanted_books.tr(),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          );
-        }
 
         return ListView.builder(
           padding: EdgeInsets.fromLTRB(
@@ -54,8 +44,21 @@ class WantedScreen extends StatelessWidget {
             8,
             100,
           ),
-          itemCount: books.length,
-          itemBuilder: (context, index) => _WantedBookTile(book: books[index]),
+          // the new volumes first, then the books or a hint
+          itemCount: 1 + (books.isEmpty ? 1 : books.length),
+          itemBuilder: (context, index) {
+            if (index == 0) return const NewVolumesCard();
+            if (books.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  LocaleKeys.no_wanted_books.tr(),
+                  textAlign: TextAlign.center,
+                ),
+              );
+            }
+            return _WantedBookTile(book: books[index - 1]);
+          },
         );
       },
     );
