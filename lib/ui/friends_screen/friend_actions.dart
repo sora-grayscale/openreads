@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
@@ -9,6 +10,8 @@ import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/core/helpers/friends.dart';
 import 'package:openreads/core/helpers/helpers.dart';
 import 'package:openreads/core/helpers/incoming_cards.dart';
+import 'package:openreads/core/helpers/sealed_card.dart';
+import 'package:openreads/logic/ja/identity.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/cubit/default_book_status_cubit.dart';
 import 'package:openreads/logic/cubit/default_book_tags_cubit.dart';
@@ -36,11 +39,12 @@ Future<void> shareMyCard(BuildContext context, {Rect? origin}) async {
   final books = await bookCubit.allBooks.first;
   if (!context.mounted) return;
 
-  final confirmed = await showDialog<bool>(
+  // whether to seal it for the friends with a key
+  final seal = await showDialog<bool>(
     context: context,
     builder: (_) => ShareCardDialog(cubit: cubit, books: books),
   );
-  if (confirmed != true) return;
+  if (seal == null) return;
 
   final state = cubit.state;
   final now = DateTime.now();
@@ -56,9 +60,21 @@ Future<void> shareMyCard(BuildContext context, {Rect? origin}) async {
       state.myName.replaceAll(RegExp(r'[^\p{L}\p{N}_-]', unicode: true), '_');
   final fileName = 'openreads_${name}_${DateFormat('yyyyMMdd').format(now)}'
       '.${ReadingCard.fileExtension}';
-  final bytes = card.encode();
 
   try {
+    final Uint8List bytes;
+    if (seal) {
+      final identity = await Identity.load();
+      warnIfKeyChanged(cubit, identity);
+      // the keys take a while on a phone
+      bytes = await compute(
+        _sealInBackground,
+        _SealJob(card, identity.privateKey, state.friendKeys, now),
+      );
+    } else {
+      bytes = card.encode();
+    }
+
     if (Platform.isLinux) {
       // share_plus can't share files on Linux
       final saved = await FilePicker.saveFile(fileName: fileName, bytes: bytes);
@@ -74,8 +90,46 @@ Future<void> shareMyCard(BuildContext context, {Rect? origin}) async {
       if (result.status == ShareResultStatus.dismissed) return;
     }
     cubit.markShared(now, finishedCount(books));
+  } on SealedCardException {
+    errorSnackBar(LocaleKeys.card_too_big.tr());
   } catch (_) {
     errorSnackBar(LocaleKeys.internal_error.tr());
+  }
+}
+
+class _SealJob {
+  const _SealJob(this.card, this.privateKey, this.recipients, this.now);
+  final ReadingCard card;
+  final String privateKey;
+  final List<String> recipients;
+  final DateTime now;
+}
+
+Uint8List _sealInBackground(_SealJob job) => sealedFile(sealCard(
+      job.card,
+      privateKey: job.privateKey,
+      recipients: job.recipients,
+      now: job.now,
+    ));
+
+class _OpenJob {
+  const _OpenJob(this.bytes, this.privateKey);
+  final List<int> bytes;
+  final String privateKey;
+}
+
+// a big file isn't parsed on the main isolate either
+List<OpenedCard> _openInBackground(_OpenJob job) =>
+    openSealedFile(job.bytes, job.privateKey);
+
+/// Tells that friends have to scan my QR again, e.g. after a restore
+/// from a backup, which has no key
+void warnIfKeyChanged(FriendsCubit cubit, Identity identity) {
+  if (cubit.keyChanged(identity.publicKey)) {
+    snackbarKey.currentState?.showSnackBar(SnackBar(
+      content: Text(LocaleKeys.my_key_changed.tr()),
+      duration: const Duration(seconds: 10),
+    ));
   }
 }
 
@@ -84,14 +138,14 @@ Future<List<int>?> _pickFile() async {
   if (Platform.isAndroid) {
     final picked = await SafUtil().pickFile();
     if (picked == null) return null;
-    if (picked.length > maxCardBytes) throw CardFormatException();
+    if (picked.length > maxSealedBytes) throw CardFormatException();
     // read whole, as one read may stop short with files in the cloud
     return await IncomingCards.readUri(picked.uri);
   }
   final picked = await FilePicker.pickFile();
   if (picked == null) return null;
   final length = await picked.length();
-  if (length != null && length > maxCardBytes) throw CardFormatException();
+  if (length != null && length > maxSealedBytes) throw CardFormatException();
   return await picked.readAsBytes();
 }
 
@@ -108,23 +162,52 @@ Future<void> importFriendCard(BuildContext context) async {
   await importCardBytes(context, bytes);
 }
 
-/// Imports a friend's reading card after asking, from a file picked in
-/// the app or opened from another app (#35)
+/// Imports a friend's reading card, from a file picked in the app or
+/// opened from another app (#35). A sealed card of a friend with a key is
+/// imported right away, a plain one after asking.
 Future<void> importCardBytes(BuildContext context, List<int> bytes) async {
   final cubit = context.read<FriendsCubit>();
 
   ReadingCard card;
+  String? sender;
   try {
-    card = ReadingCard.decode(bytes);
+    if (looksSealed(bytes)) {
+      final identity = await Identity.load();
+      warnIfKeyChanged(cubit, identity);
+      final opened = await compute(
+        _openInBackground,
+        _OpenJob(bytes, identity.privateKey),
+      );
+      // the card of a friend with that key and id, if there is one
+      final state = cubit.state;
+      OpenedCard? found;
+      for (final card in opened) {
+        if (state.friendWithKeyAndCardId(card.sender, card.card.fromId) !=
+            null) {
+          found = card;
+        }
+      }
+      found ??= opened.first;
+      card = found.card;
+      sender = found.sender;
+    } else {
+      card = ReadingCard.decode(bytes);
+    }
   } on CardTooNewException {
     errorSnackBar(LocaleKeys.card_too_new.tr());
+    return;
+  } on SealedCardException catch (error) {
+    errorSnackBar(error.reason == SealedCardProblem.notForMe
+        ? LocaleKeys.card_not_for_me.tr()
+        : LocaleKeys.card_not_a_card.tr());
     return;
   } catch (_) {
     errorSnackBar(LocaleKeys.card_not_a_card.tr());
     return;
   }
 
-  if (card.fromId == cubit.state.myId) {
+  final state = cubit.state;
+  if (card.fromId == state.myId) {
     errorSnackBar(LocaleKeys.card_own.tr());
     return;
   }
@@ -133,9 +216,24 @@ Future<void> importCardBytes(BuildContext context, List<int> bytes) async {
     errorSnackBar(LocaleKeys.card_future.tr());
     return;
   }
-  final existing = cubit.state.friendWithCardId(card.fromId);
+
+  final existing = state.friendWithCardId(card.fromId);
+  if (sender != null) {
+    // signed: only from a friend added with their QR code, with their id
+    if (state.friendWithKeyAndCardId(sender, card.fromId) == null) {
+      errorSnackBar(state.friendWithKey(sender) == null
+          ? LocaleKeys.card_unknown_key.tr()
+          : LocaleKeys.card_not_a_card.tr());
+      return;
+    }
+  } else if (existing?.pubkey != null) {
+    // not back to plain cards once the keys were exchanged
+    errorSnackBar(LocaleKeys.card_needs_seal.tr(args: [existing!.name]));
+    return;
+  }
+
   // the same card again if the file of it was lost
-  final lost = existing != null && cubit.state.cards[existing.friendId] == null;
+  final lost = existing != null && state.cards[existing.friendId] == null;
   if (existing != null &&
       (lost
           ? card.updatedAt.isBefore(existing.updatedAt)
@@ -145,39 +243,41 @@ Future<void> importCardBytes(BuildContext context, List<int> bytes) async {
   }
   if (!context.mounted) return;
 
-  // a card with the id of a friend replaces theirs, the id can be copied
-  final replaces = existing == null
-      ? null
-      : existing.name == card.fromName
-          ? LocaleKeys.card_replaces.tr(args: [existing.name])
-          : LocaleKeys.card_replaces_renamed
-              .tr(args: [existing.name, card.fromName]);
+  if (sender == null) {
+    // a card with the id of a friend replaces theirs, the id can be copied
+    final replaces = existing == null
+        ? null
+        : existing.name == card.fromName
+            ? LocaleKeys.card_replaces.tr(args: [existing.name])
+            : LocaleKeys.card_replaces_renamed
+                .tr(args: [existing.name, card.fromName]);
 
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(LocaleKeys.import_card.tr()),
-      content: Text(
-        '${LocaleKeys.card_import_question.tr(args: [
-              card.fromName,
-              shortDate(card.updatedAt),
-              '${card.books.length}',
-            ])}${replaces != null ? '\n\n$replaces' : ''}'
-        '\n\n${LocaleKeys.card_import_note.tr()}',
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(LocaleKeys.import_card.tr()),
+        content: Text(
+          '${LocaleKeys.card_import_question.tr(args: [
+                card.fromName,
+                shortDate(card.updatedAt),
+                '${card.books.length}',
+              ])}${replaces != null ? '\n\n$replaces' : ''}'
+          '\n\n${LocaleKeys.card_import_note.tr()}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(LocaleKeys.cancel.tr()),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(LocaleKeys.import.tr()),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(LocaleKeys.cancel.tr()),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(LocaleKeys.import.tr()),
-        ),
-      ],
-    ),
-  );
-  if (confirmed != true) return;
+    );
+    if (confirmed != true) return;
+  }
 
   try {
     await cubit.importCard(card);
@@ -189,7 +289,9 @@ Future<void> importCardBytes(BuildContext context, List<int> bytes) async {
   snackbarKey.currentState
     ?..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
-      content: Text(LocaleKeys.card_imported.tr(args: [card.fromName])),
+      content: Text(sender != null
+          ? LocaleKeys.card_imported_signed.tr(args: [card.fromName])
+          : LocaleKeys.card_imported.tr(args: [card.fromName])),
       // the page may be gone when the action is tapped
       action: SnackBarAction(
         label: LocaleKeys.send_back.tr(),

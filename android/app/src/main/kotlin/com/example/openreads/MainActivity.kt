@@ -139,7 +139,7 @@ class MainActivity : FlutterActivity() {
     private class TooBigException : Exception()
 
     companion object {
-        // maxCardBytes in lib/model/reading_card.dart
-        const val MAX_CARD_BYTES = 1024 * 1024
+        // maxSealedBytes in lib/core/helpers/sealed_card.dart
+        const val MAX_CARD_BYTES = 8 * 1024 * 1024
     }
 }

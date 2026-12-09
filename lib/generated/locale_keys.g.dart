@@ -436,4 +436,26 @@ abstract class LocaleKeys {
   static const card_replaces = 'card_replaces';
   static const card_replaces_renamed = 'card_replaces_renamed';
   static const friends_with_book = 'friends_with_book';
+  static const card_too_big = 'card_too_big';
+  static const card_not_for_me = 'card_not_for_me';
+  static const card_unknown_key = 'card_unknown_key';
+  static const card_needs_seal = 'card_needs_seal';
+  static const card_imported_signed = 'card_imported_signed';
+  static const share_sealed = 'share_sealed';
+  static const share_sealed_on = 'share_sealed_on';
+  static const share_sealed_off = 'share_sealed_off';
+  static const add_friend_qr = 'add_friend_qr';
+  static const add_friend_qr_hint = 'add_friend_qr_hint';
+  static const scan_friend_qr = 'scan_friend_qr';
+  static const friend_qr_invalid = 'friend_qr_invalid';
+  static const friend_qr_own = 'friend_qr_own';
+  static const friend_qr_known = 'friend_qr_known';
+  static const friend_key_changed = 'friend_key_changed';
+  static const friend_key_replace = 'friend_key_replace';
+  static const friend_added = 'friend_added';
+  static const friend_waiting_card = 'friend_waiting_card';
+  static const friend_signed = 'friend_signed';
+  static const friend_qr_link = 'friend_qr_link';
+  static const friend_qr_key_used = 'friend_qr_key_used';
+  static const my_key_changed = 'my_key_changed';
 }

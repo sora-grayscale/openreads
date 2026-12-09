@@ -8,6 +8,7 @@ import 'package:openreads/main.dart';
 import 'package:openreads/model/book.dart';
 import 'package:openreads/model/reading_card.dart';
 import 'package:openreads/ui/friends_screen/friend_actions.dart';
+import 'package:openreads/ui/friends_screen/friend_qr_screen.dart';
 import 'package:openreads/ui/friends_screen/friend_shelf_screen.dart';
 import 'package:openreads/ui/friends_screen/friend_widgets.dart';
 
@@ -160,6 +161,15 @@ class _ActionsCard extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const FriendQrScreen()),
+              ),
+              icon: const Icon(Icons.qr_code_2),
+              label: Text(LocaleKeys.add_friend_qr.tr()),
+            ),
           ],
         ),
       ),
@@ -211,12 +221,25 @@ class _FriendTile extends StatelessWidget {
         leading: CircleAvatar(
           child: Text(friend.name.characters.first),
         ),
-        title: Text(friend.name),
-        subtitle: Text([
-          if (month != null) month,
-          LocaleKeys.friend_books_count.tr(args: ['${friend.bookCount}']),
-          LocaleKeys.card_as_of.tr(args: [shortDate(friend.updatedAt)]),
-        ].join(' · ')),
+        title: Row(
+          children: [
+            Flexible(child: Text(friend.name, overflow: TextOverflow.ellipsis)),
+            if (friend.pubkey != null) ...[
+              const SizedBox(width: 4),
+              Tooltip(
+                message: LocaleKeys.friend_signed.tr(),
+                child: const Icon(Icons.verified_user_outlined, size: 16),
+              ),
+            ],
+          ],
+        ),
+        subtitle: Text(card == null
+            ? LocaleKeys.friend_waiting_card.tr()
+            : [
+                if (month != null) month,
+                LocaleKeys.friend_books_count.tr(args: ['${friend.bookCount}']),
+                LocaleKeys.card_as_of.tr(args: [shortDate(friend.updatedAt)]),
+              ].join(' · ')),
         onTap: card != null
             ? () => Navigator.push(
                   context,

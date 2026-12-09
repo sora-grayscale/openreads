@@ -20,6 +20,13 @@ class _ShareCardDialogState extends State<ShareCardDialog> {
   late final _name = TextEditingController(text: widget.cubit.state.myName);
   late ShareScope _scope = widget.cubit.state.scope;
 
+  // the friends added with their QR code can get a sealed card
+  late final int _keys = widget.cubit.state.friendKeys.length;
+  late final int _friends = widget.cubit.state.friends.length;
+
+  // friends without a key can't read a sealed card
+  late bool _seal = _keys > 0 && _keys == _friends;
+
   @override
   void dispose() {
     _name.dispose();
@@ -29,7 +36,7 @@ class _ShareCardDialogState extends State<ShareCardDialog> {
   void _send() {
     widget.cubit.setMyName(_name.text);
     widget.cubit.setScope(_scope);
-    Navigator.pop(context, true);
+    Navigator.pop(context, _seal && _keys > 0);
   }
 
   Widget _switch(String label, bool value, ShareScope Function(bool) change) {
@@ -97,6 +104,19 @@ class _ShareCardDialogState extends State<ShareCardDialog> {
               LocaleKeys.share_scope_note.tr(),
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (_keys > 0)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(LocaleKeys.share_sealed.tr()),
+                subtitle: Text(
+                  _seal
+                      ? LocaleKeys.share_sealed_on
+                          .tr(args: ['$_keys', '$_friends'])
+                      : LocaleKeys.share_sealed_off.tr(),
+                ),
+                value: _seal,
+                onChanged: (value) => setState(() => _seal = value),
+              ),
             const SizedBox(height: 8),
             Text(LocaleKeys.share_book_count.tr(args: ['$count'])),
           ],
@@ -104,7 +124,7 @@ class _ShareCardDialogState extends State<ShareCardDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context, false),
+          onPressed: () => Navigator.pop(context),
           child: Text(LocaleKeys.cancel.tr()),
         ),
         FilledButton(

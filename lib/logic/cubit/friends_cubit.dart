@@ -61,6 +61,7 @@ class FriendsState {
   const FriendsState({
     this.myId = '',
     this.myName = '',
+    this.myPublicKey,
     this.scope = const ShareScope(),
     this.lastSharedAt,
     this.sharedFinishedCount = 0,
@@ -72,6 +73,9 @@ class FriendsState {
   /// The id on my cards
   final String myId;
   final String myName;
+
+  /// My key when friends were last given it, to tell when it changed
+  final String? myPublicKey;
   final ShareScope scope;
   final DateTime? lastSharedAt;
 
@@ -92,6 +96,27 @@ class FriendsState {
                 friendId: friend.friendId, card: cards[friend.friendId]!),
       ];
 
+  Friend? friendWithKey(String publicKey) {
+    for (final friend in friends) {
+      if (friend.pubkey == publicKey) return friend;
+    }
+    return null;
+  }
+
+  /// The friend with the key and the id, a key is never of two friends
+  Friend? friendWithKeyAndCardId(String publicKey, String cardId) {
+    for (final friend in friends) {
+      if (friend.pubkey == publicKey && friend.cardId == cardId) {
+        return friend;
+      }
+    }
+    return null;
+  }
+
+  /// The keys of the friends who can get a sealed card
+  List<String> get friendKeys =>
+      friends.map((e) => e.pubkey).whereType<String>().toSet().toList();
+
   Friend? friendWithCardId(String cardId) {
     for (final friend in friends) {
       if (friend.cardId == cardId) return friend;
@@ -102,6 +127,7 @@ class FriendsState {
   FriendsState copyWith({
     String? myId,
     String? myName,
+    String? myPublicKey,
     ShareScope? scope,
     DateTime? lastSharedAt,
     int? sharedFinishedCount,
@@ -112,6 +138,7 @@ class FriendsState {
     return FriendsState(
       myId: myId ?? this.myId,
       myName: myName ?? this.myName,
+      myPublicKey: myPublicKey ?? this.myPublicKey,
       scope: scope ?? this.scope,
       lastSharedAt: lastSharedAt ?? this.lastSharedAt,
       sharedFinishedCount: sharedFinishedCount ?? this.sharedFinishedCount,
@@ -160,6 +187,15 @@ class FriendsCubit extends HydratedCubit<FriendsState> {
 
   void setMyName(String name) => emit(state.copyWith(myName: name.trim()));
 
+  /// Keeps my key, true if it isn't the one friends had, e.g. after the
+  /// app was restored from a backup without it
+  bool keyChanged(String publicKey) {
+    final known = state.myPublicKey;
+    if (known == publicKey) return false;
+    emit(state.copyWith(myPublicKey: publicKey));
+    return known != null && state.friendKeys.isNotEmpty;
+  }
+
   void setScope(ShareScope scope) => emit(state.copyWith(scope: scope));
 
   void markShared(DateTime now, int finishedCount) => emit(state.copyWith(
@@ -196,6 +232,29 @@ class FriendsCubit extends HydratedCubit<FriendsState> {
     ));
   }
 
+  /// Keeps the key of a friend from their QR code (#33). A friend
+  /// without a card yet waits for one.
+  void addFriendKey({
+    required String cardId,
+    required String publicKey,
+    required String name,
+  }) {
+    final existing = state.friendWithCardId(cardId);
+    final friend = Friend(
+      friendId: existing?.friendId ?? randomId(),
+      cardId: cardId,
+      name: existing?.name ?? name,
+      updatedAt: existing?.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
+      bookCount: existing?.bookCount ?? 0,
+      pubkey: publicKey,
+    );
+    emit(state.copyWith(friends: [
+      for (final e in state.friends)
+        if (e.friendId != friend.friendId) e,
+      friend,
+    ]));
+  }
+
   Future<void> removeFriend(String friendId) async {
     emit(state.copyWith(
       friends: state.friends.where((e) => e.friendId != friendId).toList(),
@@ -217,6 +276,8 @@ class FriendsCubit extends HydratedCubit<FriendsState> {
     return FriendsState(
       myId: json['my_id'] is String ? json['my_id'] : '',
       myName: json['my_name'] is String ? json['my_name'] : '',
+      myPublicKey:
+          json['my_public_key'] is String ? json['my_public_key'] : null,
       scope: scope is Map
           ? ShareScope(
               toRead: scope['to_read'] == true,
@@ -241,6 +302,7 @@ class FriendsCubit extends HydratedCubit<FriendsState> {
   Map<String, dynamic>? toJson(FriendsState state) => {
         'my_id': state.myId,
         'my_name': state.myName,
+        if (state.myPublicKey != null) 'my_public_key': state.myPublicKey,
         'scope': {
           'to_read': state.scope.toRead,
           'unfinished': state.scope.unfinished,
