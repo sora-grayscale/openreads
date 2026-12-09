@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/core/helpers/book_sorting.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
@@ -109,6 +110,9 @@ class BookScreen extends StatelessWidget {
             : [Reading(startDate: date)],
       );
     }
+
+    // a wanted book that is being read was bought
+    book = withoutWantIfNotForLater(book);
 
     bookCubit.updateBook(book);
 

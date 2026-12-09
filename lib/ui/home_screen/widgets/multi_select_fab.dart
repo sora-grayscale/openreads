@@ -204,23 +204,7 @@ class MultiSelectFAB extends StatelessWidget {
     // the author is part of the series
     String? author = authorToAlign(name, books, library);
     if (author != null) {
-      final align = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(LocaleKeys.align_authors_title.tr()),
-          content: Text(LocaleKeys.align_authors.tr(args: [author!])),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(LocaleKeys.keep_authors.tr()),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(LocaleKeys.align.tr()),
-            ),
-          ],
-        ),
-      );
+      final align = await confirmAlignAuthors(context, author);
       if (align == null || !context.mounted) return;
       if (!align) author = null;
     }

@@ -149,10 +149,20 @@ class _LibraryCheckScreenState extends State<LibraryCheckScreen> {
       bookCubit.updateBook(book);
     }
 
+    final seriesKey =
+        bought.isNotEmpty ? bought.first.seriesInfo.seriesKey : null;
     setState(() {
       _owned = [..._owned, ...bought];
       _wantedBooks = const [];
       _wanted = false;
+      // the bought volume is owned now
+      if (seriesKey != null) {
+        _seriesInLibrary = [
+          ..._seriesInLibrary,
+          ...bought.where((e) => e.seriesInfo.seriesKey == seriesKey),
+        ]..sort((a, b) =>
+            (a.seriesInfo.volume ?? 0).compareTo(b.seriesInfo.volume ?? 0));
+      }
     });
   }
 

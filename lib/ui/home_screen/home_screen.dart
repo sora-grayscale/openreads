@@ -372,7 +372,8 @@ class _HomeScreenState extends State<HomeScreen> {
   ) {
     return currentPageIndex == _statisticsPage
         ? const SizedBox.shrink()
-        : multiSelectList.isNotEmpty
+        // the selection is of the books page
+        : multiSelectList.isNotEmpty && currentPageIndex == _booksPage
             ? MultiSelectFAB()
             : FloatingActionButton(
                 onPressed: _onFabPressed,

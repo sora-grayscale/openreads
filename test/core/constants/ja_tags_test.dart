@@ -38,4 +38,22 @@ void main() {
     expect(withDefaultTags('マンガ', ['a', 'マンガ']), 'マンガ|||||a');
     expect(withDefaultTags(null, []), null);
   });
+
+  test('a wanted book that is being read is not wanted', () {
+    Book book(BookStatus status) => Book(
+          title: 't',
+          author: 'a',
+          status: status,
+          tags: 'マンガ|||||ほしい',
+          readings: [],
+          dateAdded: DateTime(2026),
+          dateModified: DateTime(2026),
+        );
+
+    expect(withoutWantIfNotForLater(book(BookStatus.inProgress)).tags, 'マンガ');
+    expect(
+      withoutWantIfNotForLater(book(BookStatus.forLater)).tags,
+      'マンガ|||||ほしい',
+    );
+  });
 }

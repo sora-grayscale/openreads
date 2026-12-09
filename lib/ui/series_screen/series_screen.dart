@@ -143,14 +143,30 @@ class SeriesScreen extends StatelessWidget {
         suggestions: seriesNames(library),
       ),
     );
-    if (name == null || name == title) return;
+    if (name == null || name == title || !context.mounted) return;
 
-    final renamed = groupedIntoSeries(name, books, now: DateTime.now());
+    // the author is part of the series
+    String? author = authorToAlign(name, books, library);
+    if (author != null) {
+      final align = await confirmAlignAuthors(context, author);
+      if (align == null) return;
+      if (!align) author = null;
+    }
+
+    final renamed = groupedIntoSeries(
+      name,
+      books,
+      author: author,
+      now: DateTime.now(),
+    );
     for (final book in renamed) {
       await bookCubit.updateBook(book);
     }
+
     // the screen is of the old series key
-    navigator.pop();
+    if (renamed.first.seriesInfo.seriesKey != seriesKey && navigator.mounted) {
+      navigator.pop();
+    }
   }
 
   Future<void> _addVolumes(BuildContext context, List<Book> books) async {

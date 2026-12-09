@@ -248,7 +248,11 @@ class _AddBookScreenState extends State<AddBookScreen> {
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  // e.g. 12 or 10.5
+                  TextInputFormatter.withFunction((oldValue, newValue) =>
+                      RegExp(r'^\d{0,4}(\.\d?)?$').hasMatch(newValue.text)
+                          ? newValue
+                          : oldValue),
                 ],
                 maxLength: 6,
                 padding: const EdgeInsets.only(right: 10),

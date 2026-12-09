@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:openreads/core/constants/ja_tags.dart';
+import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/helpers/book_sorting.dart';
 import 'package:openreads/core/themes/app_theme.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
@@ -15,7 +16,9 @@ class WantedScreen extends StatelessWidget {
   const WantedScreen({super.key});
 
   List<Book> _wantedBooks(List<Book> books) {
-    final wanted = books.where((e) => hasTag(e, wantTag)).toList();
+    final wanted = books
+        .where((e) => e.status == BookStatus.forLater && hasTag(e, wantTag))
+        .toList();
     // the volumes of a series are together
     final keys = titleSortKeys(wanted, false);
     return wanted..sort((a, b) => keys[a]!.compareTo(keys[b]!));

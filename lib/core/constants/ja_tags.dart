@@ -1,4 +1,5 @@
 import 'package:openreads/model/book.dart';
+import 'package:openreads/core/constants/enums/book_status.dart';
 
 // Tags with a meaning in Openreads JA. They are kept as tags, so they are
 // in backups and CSV files of Openreads and can be filtered like any tag.
@@ -56,6 +57,17 @@ String? withDefaultTags(String? tags, List<String> defaultTags) {
     ...list,
     ...defaultTags.where((e) => !list.contains(e)),
   ]);
+}
+
+/// The book without [wantTag] if it isn't to read later any more,
+/// e.g. it's being read, so it was bought
+Book withoutWantIfNotForLater(Book book) {
+  if (book.status == BookStatus.forLater || !hasTag(book, wantTag)) {
+    return book;
+  }
+  final changed = book.copyWith();
+  changed.tags = tagsWith(book, wantTag, added: false);
+  return changed;
 }
 
 /// A wanted book that has been bought, it's to be read now (積読)

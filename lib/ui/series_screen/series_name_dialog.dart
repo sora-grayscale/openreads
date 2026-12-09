@@ -3,6 +3,28 @@ import 'package:flutter/material.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 
 /// Asks for a series name, with the series of the library as suggestions
+/// Asks whether to change the author of books to [author], so they can be
+/// in one series. Null if canceled.
+Future<bool?> confirmAlignAuthors(BuildContext context, String author) {
+  return showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(LocaleKeys.align_authors_title.tr()),
+      content: Text(LocaleKeys.align_authors.tr(args: [author])),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(LocaleKeys.keep_authors.tr()),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(LocaleKeys.align.tr()),
+        ),
+      ],
+    ),
+  );
+}
+
 class SeriesNameDialog extends StatefulWidget {
   const SeriesNameDialog({
     super.key,
@@ -50,7 +72,11 @@ class _SeriesNameDialogState extends State<SeriesNameDialog> {
                   labelText: LocaleKeys.series_name.tr(),
                 ),
                 onChanged: (value) => setState(() => _name = value),
-                onSubmitted: (_) => onSubmitted(),
+                // the typed name, not the first suggestion
+                onSubmitted: (_) {
+                  final name = _name.trim();
+                  if (name.isNotEmpty) Navigator.of(context).pop(name);
+                },
               );
             },
           ),

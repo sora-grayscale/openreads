@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/main.dart';
 import 'package:openreads/model/reading.dart';
@@ -27,9 +28,7 @@ class EditBookCubit extends Cubit<Book> {
   }
 
   void setStatus(BookStatus status) {
-    final book = state.copyWith();
-
-    emit(book.copyWith(status: status));
+    emit(withoutWantIfNotForLater(state.copyWith(status: status)));
   }
 
   void setRating(double rating) {
