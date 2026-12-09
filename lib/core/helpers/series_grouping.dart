@@ -23,6 +23,9 @@ class SeriesGroup {
 
   // the cover of the newest volume is shown for the series
   Book get latest => books.last;
+
+  // the volume to read next, in a list of books not read yet
+  Book get first => books.first;
 }
 
 // books without a volume, e.g. named by hand, in the order they were added
@@ -53,10 +56,13 @@ Map<String, SeriesGroup> findSeries(Iterable<Book> books) {
 
 /// Replaces the books of each series with one book where the first of them
 /// was in the sorted list. [groupsByBookId] gets the series of that book.
+/// The book is the newest volume, or the first one with [firstVolume],
+/// e.g. the next one to read in the books to read.
 List<Book> groupSeries(
   List<Book> sorted,
-  Map<int, SeriesGroup> groupsByBookId,
-) {
+  Map<int, SeriesGroup> groupsByBookId, {
+  bool firstVolume = false,
+}) {
   final series = findSeries(sorted);
   final shown = <String>{};
   final result = <Book>[];
@@ -69,9 +75,9 @@ List<Book> groupSeries(
     }
     if (!shown.add(group.key)) continue;
 
-    final latest = group.latest;
-    if (latest.id != null) groupsByBookId[latest.id!] = group;
-    result.add(latest);
+    final shownBook = firstVolume ? group.first : group.latest;
+    if (shownBook.id != null) groupsByBookId[shownBook.id!] = group;
+    result.add(shownBook);
   }
 
   return result;

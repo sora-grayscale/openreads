@@ -38,6 +38,17 @@ void main() {
       expect(groups[three.id]!.books, [one, three]);
       expect(groups[three.id]!.title, 'One piece');
     });
+
+    test('or as the next volume to read', () {
+      final three = _book('One piece 3');
+      final five = _book('One piece 5');
+
+      final groups = <int, SeriesGroup>{};
+      final result = groupSeries([five, three], groups, firstVolume: true);
+
+      expect(result, [three]);
+      expect(groups.keys, [three.id]);
+    });
   });
 
   group('groupByAuthor', () {

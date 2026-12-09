@@ -88,6 +88,25 @@ class SortState extends Equatable {
     );
   }
 
+  // Openreads JA: series are grouped in the books to read and the books
+  // read by default. Lists saved before that are changed once, unless
+  // they were grouped by author.
+  static const _seriesByDefaultKey = 'ja_series_by_default';
+
+  static SortState fromJsonWithSeriesByDefault(Map<String, dynamic> json) {
+    final state = SortState.fromJson(json);
+    if (json[_seriesByDefaultKey] == true ||
+        state.grouping != BookGrouping.none) {
+      return state;
+    }
+    return state.copyWith(grouping: BookGrouping.series);
+  }
+
+  Map<String, dynamic>? toJsonWithSeriesByDefault() => {
+        ...toJson()!,
+        _seriesByDefaultKey: true,
+      };
+
   Map<String, dynamic>? toJson() {
     return {
       'sort_type': sortType.index,

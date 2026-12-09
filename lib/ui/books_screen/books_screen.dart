@@ -763,8 +763,9 @@ class _BooksScreenState extends State<BooksScreen>
   List<Book> _group(
     List<Book> sorted,
     SortState sortState,
-    Map<int, SeriesGroup> seriesGroups,
-  ) {
+    Map<int, SeriesGroup> seriesGroups, {
+    required bool firstVolume,
+  }) {
     switch (sortState.grouping) {
       case BookGrouping.none:
         return sorted;
@@ -775,7 +776,8 @@ class _BooksScreenState extends State<BooksScreen>
           isAsc: sortState.sortType != SortType.byAuthor || sortState.isAsc,
         );
       case BookGrouping.series:
-        return groupSeries(sorted, seriesGroups).map((book) {
+        return groupSeries(sorted, seriesGroups, firstVolume: firstVolume)
+            .map((book) {
           final group = seriesGroups[book.id];
           if (group == null) return book;
 
@@ -919,7 +921,13 @@ class _BooksScreenState extends State<BooksScreen>
               ? sorting(state: sortState, list: snapshot.data!)
               : snapshot.data!;
           final seriesGroups = <int, SeriesGroup>{};
-          final grouped = _group(sorted, sortState, seriesGroups);
+          final grouped = _group(
+            sorted,
+            sortState,
+            seriesGroups,
+            // the next volume to read, except in the books read (list 0)
+            firstVolume: listNumber != 0,
+          );
           // the headers of authors need the books of an author together
           final books = sortState.grouping == BookGrouping.author
               ? grouped

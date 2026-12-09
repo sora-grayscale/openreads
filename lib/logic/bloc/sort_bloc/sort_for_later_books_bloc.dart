@@ -1,4 +1,5 @@
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:openreads/core/constants/enums/book_grouping.dart';
 import 'package:openreads/core/constants/enums/sort_type.dart';
 import 'package:openreads/logic/bloc/sort_bloc/sort_event.dart';
 import 'package:openreads/logic/bloc/sort_bloc/sort_state.dart';
@@ -14,6 +15,7 @@ class SortForLaterBooksBloc extends HydratedBloc<SortEvent, SortState> {
             tags: null,
             filterTagsAsAnd: false,
             bookType: null,
+            grouping: BookGrouping.series,
           ),
         ) {
     on<ChangeSortTypeEvent>(
@@ -78,8 +80,10 @@ class SortForLaterBooksBloc extends HydratedBloc<SortEvent, SortState> {
   }
 
   @override
-  SortState? fromJson(Map<String, dynamic> json) => SortState.fromJson(json);
+  SortState? fromJson(Map<String, dynamic> json) =>
+      SortState.fromJsonWithSeriesByDefault(json);
 
   @override
-  Map<String, dynamic>? toJson(SortState state) => state.toJson();
+  Map<String, dynamic>? toJson(SortState state) =>
+      state.toJsonWithSeriesByDefault();
 }
