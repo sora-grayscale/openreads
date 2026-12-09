@@ -28,7 +28,12 @@ class EditBookCubit extends Cubit<Book> {
   }
 
   void setStatus(BookStatus status) {
-    emit(withoutWantIfNotForLater(state.copyWith(status: status)));
+    final book = withoutWantIfNotForLater(state.copyWith(status: status));
+    // the page read is of the reading in progress
+    if (status == BookStatus.read || status == BookStatus.forLater) {
+      book.currentPage = null;
+    }
+    emit(book);
   }
 
   void setRating(double rating) {

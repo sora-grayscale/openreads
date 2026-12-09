@@ -130,8 +130,11 @@ class BookCardList extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Text(
-            LocaleKeys.page_of
-                .tr(args: ['${book.currentPage}', '${book.pages}']),
+            LocaleKeys.page_of.tr(args: [
+              // the pages can have been edited to fewer
+              '${(progress * book.pages!).round()}',
+              '${book.pages}',
+            ]),
             style: const TextStyle(fontSize: 12),
           ),
         ],

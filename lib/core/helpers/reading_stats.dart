@@ -82,7 +82,7 @@ class BookPile {
 }
 
 /// Days to read the books at the pace of the last 90 days,
-/// by pages if both have pages, else by books. Null without a pace.
+/// by pages if all of them have pages, else by books. Null without a pace.
 int? daysToRead(
   List<Book> toRead,
   List<Book> finished, {
@@ -93,19 +93,21 @@ int? daysToRead(
 
   var finishedBooks = 0;
   var finishedPages = 0;
+  var allFinishedHavePages = true;
   for (final book in finished) {
     for (final reading in book.readings) {
       final date = reading.finishDate;
       if (date == null || date.isBefore(since) || date.isAfter(now)) continue;
       finishedBooks++;
       finishedPages += book.pages ?? 0;
+      if ((book.pages ?? 0) <= 0) allFinishedHavePages = false;
     }
   }
   if (finishedBooks == 0 || toRead.isEmpty) return null;
 
   final pagesToRead = toRead.fold<int>(0, (sum, e) => sum + (e.pages ?? 0));
   final allHavePages = toRead.every((e) => (e.pages ?? 0) > 0);
-  if (allHavePages && finishedPages > 0) {
+  if (allHavePages && allFinishedHavePages && finishedPages > 0) {
     return (pagesToRead / (finishedPages / days)).ceil();
   }
   return (toRead.length / (finishedBooks / days)).ceil();

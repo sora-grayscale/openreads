@@ -373,7 +373,7 @@ class Statistics extends StatelessWidget {
     final readPile = BookPile(state.finishedBooks);
     final days = daysToRead(toRead, state.finishedBooks, now: DateTime.now());
 
-    String height(double cm) => cm < 100
+    String height(double cm) => cm.round() < 100
         ? '${cm.round()}cm'
         : '${(cm / 100).toStringAsFixed(cm < 1000 ? 1 : 0)}m';
     String size(BookPile pile) =>

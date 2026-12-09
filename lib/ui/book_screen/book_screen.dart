@@ -73,17 +73,26 @@ class BookScreen extends StatelessWidget {
     bookCubit.updateBook(updated);
     context.read<CurrentBookCubit>().setBook(updated);
 
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
     if (page < (book.pages ?? 0)) return;
 
     // the last page, finishing the book is asked as it also asks the rating
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
+      duration: const Duration(seconds: 6),
       content: Text(LocaleKeys.at_last_page.tr()),
       action: SnackBarAction(
         label: LocaleKeys.finish_reading.tr(),
-        onPressed: () =>
-            _changeStatusAction(context, BookStatus.inProgress, updated),
+        onPressed: () {
+          // the book can have been edited or finished since, or left
+          if (!context.mounted) return;
+          final current = context.read<CurrentBookCubit>().state;
+          if (current.id != updated.id ||
+              current.status != BookStatus.inProgress) {
+            return;
+          }
+          _changeStatusAction(context, BookStatus.inProgress, current);
+        },
       ),
     ));
   }
@@ -116,6 +125,8 @@ class BookScreen extends StatelessWidget {
             ? (book.readings..[0] = book.readings[0].copyWith(finishDate: date))
             : [Reading(finishDate: date)],
       );
+      // a re-read starts from the beginning
+      book.currentPage = null;
     } else if (status == BookStatus.forLater) {
       book = book.copyWith(
         status: BookStatus.inProgress,
@@ -123,6 +134,7 @@ class BookScreen extends StatelessWidget {
             ? (book.readings..[0] = book.readings[0].copyWith(startDate: date))
             : [Reading(startDate: date)],
       );
+      book.currentPage = null;
     } else if (status == BookStatus.unfinished) {
       book = book.copyWith(
         status: BookStatus.inProgress,
