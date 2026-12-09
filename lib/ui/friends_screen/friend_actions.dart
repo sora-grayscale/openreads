@@ -8,6 +8,7 @@ import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/core/helpers/friends.dart';
 import 'package:openreads/core/helpers/helpers.dart';
+import 'package:openreads/core/helpers/incoming_cards.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/cubit/default_book_status_cubit.dart';
 import 'package:openreads/logic/cubit/default_book_tags_cubit.dart';
@@ -16,7 +17,6 @@ import 'package:openreads/main.dart';
 import 'package:openreads/model/book.dart';
 import 'package:openreads/model/reading_card.dart';
 import 'package:openreads/ui/friends_screen/share_card_dialog.dart';
-import 'package:saf_stream/saf_stream.dart';
 import 'package:saf_util/saf_util.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -85,8 +85,8 @@ Future<List<int>?> _pickFile() async {
     final picked = await SafUtil().pickFile();
     if (picked == null) return null;
     if (picked.length > maxCardBytes) throw CardFormatException();
-    // the length may be unknown (-1)
-    return await SafStream().readFileBytes(picked.uri, count: maxCardBytes + 1);
+    // read whole, as one read may stop short with files in the cloud
+    return await IncomingCards.readUri(picked.uri);
   }
   final picked = await FilePicker.pickFile();
   if (picked == null) return null;
@@ -95,14 +95,26 @@ Future<List<int>?> _pickFile() async {
   return await picked.readAsBytes();
 }
 
-/// Imports a friend's reading card after asking
+/// Imports a friend's reading card from a file picked in the app
 Future<void> importFriendCard(BuildContext context) async {
+  List<int>? bytes;
+  try {
+    bytes = await _pickFile();
+  } catch (_) {
+    errorSnackBar(LocaleKeys.card_not_a_card.tr());
+    return;
+  }
+  if (bytes == null || !context.mounted) return;
+  await importCardBytes(context, bytes);
+}
+
+/// Imports a friend's reading card after asking, from a file picked in
+/// the app or opened from another app (#35)
+Future<void> importCardBytes(BuildContext context, List<int> bytes) async {
   final cubit = context.read<FriendsCubit>();
 
   ReadingCard card;
   try {
-    final bytes = await _pickFile();
-    if (bytes == null) return;
     card = ReadingCard.decode(bytes);
   } on CardTooNewException {
     errorSnackBar(LocaleKeys.card_too_new.tr());

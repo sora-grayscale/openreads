@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the app in "Open with", for reading cards of friends -->
+    <string name="import_card">Import a reading card</string>
+</resources>

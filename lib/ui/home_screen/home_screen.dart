@@ -9,6 +9,9 @@ import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
 import 'package:openreads/core/constants/constants.dart';
 import 'package:openreads/core/constants/enums/book_status.dart';
 import 'package:openreads/core/helpers/helpers.dart';
+import 'package:openreads/core/helpers/incoming_cards.dart';
+import 'package:openreads/main.dart';
+import 'package:openreads/ui/friends_screen/friend_actions.dart';
 import 'package:openreads/core/themes/app_theme.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/bloc/theme_bloc/theme_bloc.dart';
@@ -278,6 +281,18 @@ class _HomeScreenState extends State<HomeScreen> {
     appBarHeight = AppBar().preferredSize.height;
 
     super.initState();
+
+    // reading cards opened from another app, also while on the welcome
+    // screen they wait for this one
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      IncomingCards.listen(
+        (bytes) async {
+          final context = navigatorKey.currentContext;
+          if (context != null) await importCardBytes(context, bytes);
+        },
+        () => errorSnackBar(LocaleKeys.card_not_a_card.tr()),
+      );
+    });
   }
 
   @override

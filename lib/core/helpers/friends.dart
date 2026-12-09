@@ -340,24 +340,30 @@ List<FriendBook> friendsWithBook(Book book, Iterable<FriendCard> friends) {
   final keys = matchKeys(book);
   if (keys.isEmpty) return const [];
 
-  final found = <FriendBook>[];
-  for (final friend in friends) {
-    for (final theirs in friend.card.books) {
-      if (matchKeys(theirs.book).any(keys.contains)) {
-        found.add(FriendBook(
-          friendId: friend.friendId,
-          name: friend.name,
-          book: theirs,
-        ));
-        break;
-      }
-    }
-  }
-  int order(FriendBook e) => const {
+  int order(CardBook e) => const {
         BookStatus.inProgress: 0,
         BookStatus.read: 1,
         BookStatus.unfinished: 2,
         BookStatus.forLater: 3,
-      }[e.book.status]!;
-  return found..sort((a, b) => order(a).compareTo(order(b)));
+      }[e.status]!;
+
+  final found = <FriendBook>[];
+  for (final friend in friends) {
+    // the one read before the one wanted, a friend may have two editions
+    CardBook? best;
+    for (final theirs in friend.card.books) {
+      if (matchKeys(theirs.book).any(keys.contains) &&
+          (best == null || order(theirs) < order(best))) {
+        best = theirs;
+      }
+    }
+    if (best != null) {
+      found.add(FriendBook(
+        friendId: friend.friendId,
+        name: friend.name,
+        book: best,
+      ));
+    }
+  }
+  return found..sort((a, b) => order(a.book).compareTo(order(b.book)));
 }

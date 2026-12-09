@@ -215,6 +215,20 @@ void main() {
     expect(found.map((e) => e.name), ['B', 'A']);
   });
 
+  test('a friend with two editions shows the one read', () {
+    final a = _friend('A', [
+      _theirs('コンビニ人間',
+          author: '村田沙耶香',
+          isbn: '1',
+          wanted: true,
+          status: BookStatus.forLater),
+      _theirs('コンビニ人間', author: '村田沙耶香', isbn: '2'),
+    ]);
+    final found =
+        friendsWithBook(_mine('コンビニ人間', author: '村田沙耶香', isbn: '3'), [a]);
+    expect(found.single.book.status, BookStatus.read);
+  });
+
   test('books finished in the month of the card', () {
     final friend = _friend(
         'A',
