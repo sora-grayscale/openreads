@@ -167,6 +167,28 @@ class BookScreenAppBar extends StatelessWidget implements PreferredSizeWidget {
           actions: [
             BlocBuilder<CurrentBookCubit, Book>(
               builder: (context, state) {
+                if (state.id == null || state.deleted) {
+                  return const SizedBox();
+                }
+
+                return IconButton(
+                  tooltip: (state.pinned
+                          ? LocaleKeys.unpin_book
+                          : LocaleKeys.pin_book)
+                      .tr(),
+                  icon: Icon(
+                    state.pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                  ),
+                  onPressed: () {
+                    final updated = state.copyWith(pinned: !state.pinned);
+                    bookCubit.updateBook(updated);
+                    context.read<CurrentBookCubit>().setBook(updated);
+                  },
+                );
+              },
+            ),
+            BlocBuilder<CurrentBookCubit, Book>(
+              builder: (context, state) {
                 if (moreButtonOptions.length == 2) {
                   if (state.deleted == true) {
                     moreButtonOptions.add(LocaleKeys.restore_book.tr());

@@ -351,5 +351,9 @@
     "pile_years": "{}年",
     "reading_progress": "どこまで読んだか",
     "page_of": "{} / {}ページ",
-    "at_last_page": "最後のページです。読了にしますか？"
+    "at_last_page": "最後のページです。読了にしますか？",
+    "ebook_badge": "電子",
+    "audiobook_badge": "音声",
+    "pin_book": "上にピン留め",
+    "unpin_book": "ピン留めを外す"
 }

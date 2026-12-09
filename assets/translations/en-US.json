@@ -378,5 +378,9 @@
     "pile_years": "{} years",
     "reading_progress": "Progress",
     "page_of": "p. {} / {}",
-    "at_last_page": "You're at the last page. Finish the book?"
+    "at_last_page": "You're at the last page. Finish the book?",
+    "ebook_badge": "E-book",
+    "audiobook_badge": "Audio",
+    "pin_book": "Pin to the top",
+    "unpin_book": "Unpin"
 }

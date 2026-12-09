@@ -340,6 +340,15 @@ class BookCardList extends StatelessWidget {
                     )
                   : const SizedBox(),
               const SizedBox(width: 10),
+              if (book.pinned)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Icon(
+                    Icons.push_pin,
+                    size: 15,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
               _buildBookFormatIcon(context),
             ],
           ),

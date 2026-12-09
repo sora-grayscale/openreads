@@ -130,4 +130,20 @@ void main() {
     expect(grouped.single.seriesInfo.volume, 4);
     expect(findSeries([...library.take(2), grouped.single]).length, 1);
   });
+
+  test('pinnedFirst keeps the order and pins series', () {
+    final a = _book('a', id: 1);
+    final b = _book('b', id: 2)..pinned = true;
+    final c = _book('c', id: 3);
+    final d = _book('d', id: 4)..pinned = true;
+    expect(pinnedFirst([a, b, c, d], {}).map((e) => e.title),
+        ['b', 'd', 'a', 'c']);
+
+    // the series of c has a pinned book
+    final group = SeriesGroup('k', [c, _book('c 2', id: 5)..pinned = true]);
+    expect(pinnedFirst([a, c], {3: group}).map((e) => e.title), ['c', 'a']);
+
+    expect(Book.fromJSON(b.toJSON()).pinned, true);
+    expect(Book.fromJSON(a.toJSON()).pinned, false);
+  });
 }

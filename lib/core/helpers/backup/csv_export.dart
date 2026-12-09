@@ -114,6 +114,7 @@ class CSVExport {
         ('series_name'),
         ('series_volume'),
         ('current_page'),
+        ('pinned'),
       ];
 
       rows.add(firstRow);
@@ -172,6 +173,7 @@ class CSVExport {
         newRow.add(book.seriesName ?? '');
         newRow.add(book.seriesVolume?.toString() ?? '');
         newRow.add(book.currentPage?.toString() ?? '');
+        newRow.add(book.pinned ? '1' : '');
 
         rows.add(newRow);
       }

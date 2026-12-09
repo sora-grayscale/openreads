@@ -210,3 +210,14 @@ String volumeLabel(SeriesInfo info) {
       return formatVolume(volume);
   }
 }
+
+/// The pinned books first, keeping the order. A series is pinned if one
+/// of its books is.
+List<Book> pinnedFirst(List<Book> books, Map<int, SeriesGroup> groups) {
+  bool isPinned(Book book) =>
+      book.pinned || (groups[book.id]?.books.any((e) => e.pinned) ?? false);
+
+  final pinned = books.where(isPinned).toList();
+  if (pinned.isEmpty) return books;
+  return [...pinned, ...books.where((e) => !isPinned(e))];
+}

@@ -1,9 +1,11 @@
 import 'dart:ui';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/helpers/series_grouping.dart';
+import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/cubit/current_book_cubit.dart';
 import 'package:openreads/logic/cubit/display_cubit.dart';
 import 'package:openreads/logic/cubit/selected_books_cubit.dart';
@@ -158,6 +160,22 @@ class _BooksGridState extends State<BooksGrid>
                 children: [
                   _buildCard(index, heroTag, multiSelectMode),
                   _buildSeriesCount(index),
+                  _buildFormatBadge(index),
+                  if (widget.books[index].pinned)
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: IgnorePointer(
+                        child: Icon(
+                          Icons.push_pin,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.primary,
+                          shadows: const [
+                            Shadow(blurRadius: 4, color: Colors.black54),
+                          ],
+                        ),
+                      ),
+                    ),
                   _buildMultiSelectOverlay(
                     multiSelectMode,
                     list,
@@ -168,6 +186,46 @@ class _BooksGridState extends State<BooksGrid>
               ));
         },
       ),
+    );
+  }
+
+  // e-books and audiobooks, as the covers look the same as paper books
+  Widget _buildFormatBadge(int index) {
+    final format = widget.books[index].bookFormat;
+    if (format != BookFormat.ebook && format != BookFormat.audiobook) {
+      return const SizedBox();
+    }
+
+    return BlocBuilder<DisplayCubit, DisplayState>(
+      builder: (context, state) {
+        if (!state.bookFormatOnList) return const SizedBox();
+
+        final colorScheme = Theme.of(context).colorScheme;
+        return Positioned(
+          left: 6,
+          bottom: 6,
+          child: IgnorePointer(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color: colorScheme.tertiaryContainer,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                (format == BookFormat.ebook
+                        ? LocaleKeys.ebook_badge
+                        : LocaleKeys.audiobook_badge)
+                    .tr(),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: colorScheme.onTertiaryContainer,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 

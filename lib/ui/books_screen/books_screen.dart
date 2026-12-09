@@ -917,7 +917,11 @@ class _BooksScreenState extends State<BooksScreen>
               ? sorting(state: sortState, list: snapshot.data!)
               : snapshot.data!;
           final seriesGroups = <int, SeriesGroup>{};
-          final books = _group(sorted, sortState, seriesGroups);
+          final grouped = _group(sorted, sortState, seriesGroups);
+          // the headers of authors need the books of an author together
+          final books = sortState.grouping == BookGrouping.author
+              ? grouped
+              : pinnedFirst(grouped, seriesGroups);
 
           return BlocBuilder<DisplayCubit, DisplayState>(
             builder: (context, displayState) {

@@ -129,6 +129,7 @@ class CSVImportOpenreads {
         currentPage: int.tryParse(
           _getOptionalField(i, csv, 'current_page') ?? '',
         ),
+        pinned: _getOptionalField(i, csv, 'pinned') == '1',
       );
     } catch (e) {
       BackupGeneral.showInfoSnackbar(e.toString());

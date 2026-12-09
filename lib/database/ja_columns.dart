@@ -11,6 +11,7 @@ const jaBookColumns = {
   'series_name': 'TEXT',
   'series_volume': 'REAL',
   'current_page': 'INTEGER',
+  'pinned': 'INTEGER DEFAULT 0',
 };
 
 Future<void> addJaBookColumns(Database db) async {

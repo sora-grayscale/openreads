@@ -54,6 +54,9 @@ class Book {
   // Openreads JA: the page being read now
   int? currentPage;
 
+  // Openreads JA: shown at the top of the lists
+  bool pinned;
+
   // the series and volume found in the title, e.g. "One piece 巻1"
   late final SeriesInfo seriesInfo = withManualSeries(
     parseSeriesInfo(title: title, subtitle: subtitle, author: author),
@@ -104,6 +107,7 @@ class Book {
     this.seriesName,
     this.seriesVolume,
     this.currentPage,
+    this.pinned = false,
   });
 
   factory Book.empty({
@@ -176,6 +180,7 @@ class Book {
       // an int in JSON backups
       seriesVolume: (json['series_volume'] as num?)?.toDouble(),
       currentPage: (json['current_page'] as num?)?.toInt(),
+      pinned: json['pinned'] == 1,
     );
   }
 
@@ -211,6 +216,7 @@ class Book {
     String? seriesName,
     double? seriesVolume,
     int? currentPage,
+    bool? pinned,
   }) {
     return Book(
       id: this.id ?? id,
@@ -244,6 +250,7 @@ class Book {
       seriesName: seriesName ?? this.seriesName,
       seriesVolume: seriesVolume ?? this.seriesVolume,
       currentPage: currentPage ?? this.currentPage,
+      pinned: pinned ?? this.pinned,
     );
   }
 
@@ -280,6 +287,7 @@ class Book {
       seriesName: seriesName,
       seriesVolume: seriesVolume,
       currentPage: currentPage,
+      pinned: pinned,
     );
   }
 
@@ -380,6 +388,7 @@ class Book {
       'series_name': seriesName,
       'series_volume': seriesVolume,
       'current_page': currentPage,
+      'pinned': pinned ? 1 : 0,
     };
   }
 

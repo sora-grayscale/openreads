@@ -383,4 +383,8 @@ abstract class LocaleKeys {
   static const reading_progress = 'reading_progress';
   static const page_of = 'page_of';
   static const at_last_page = 'at_last_page';
+  static const ebook_badge = 'ebook_badge';
+  static const audiobook_badge = 'audiobook_badge';
+  static const pin_book = 'pin_book';
+  static const unpin_book = 'unpin_book';
 }
