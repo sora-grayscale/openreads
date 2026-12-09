@@ -362,5 +362,6 @@
     "no_new_volumes": "新しい巻は見つかりませんでした",
     "new_volumes_hint": "完結していないシリーズの次の巻を NDL サーチで探します。時間がかかることがあります。",
     "new_volumes_failed": "NDL サーチにつながりませんでした。しばらくしてからもう一度お試しください。",
-    "add_to_wanted": "欲しいに追加"
+    "add_to_wanted": "欲しいに追加",
+    "series_show_all": "すべての巻（{}冊）"
 }

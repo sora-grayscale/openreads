@@ -19,6 +19,7 @@ class BooksList extends StatefulWidget {
     this.allBooksCount,
     this.selectedTag,
     this.seriesGroups,
+    this.seriesStatus,
     this.enableSelection = true,
     this.filteredBooksCount,
     this.showAuthorHeaders = false,
@@ -31,6 +32,9 @@ class BooksList extends StatefulWidget {
 
   // the series of the books that stand for a series, by book id
   final Map<int, SeriesGroup>? seriesGroups;
+
+  // the status of the books, the series screen lists only its volumes
+  final BookStatus? seriesStatus;
 
   // multi-select by long-pressing a book
   final bool enableSelection;
@@ -86,6 +90,7 @@ class _BooksListState extends State<BooksList>
           builder: (context) => SeriesScreen(
             seriesKey: group.key,
             title: group.title,
+            status: widget.seriesStatus,
           ),
         ),
       );

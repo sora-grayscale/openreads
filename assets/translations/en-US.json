@@ -389,5 +389,6 @@
     "no_new_volumes": "No new volumes were found",
     "new_volumes_hint": "Looks in NDL Search for the next volume of the series that aren't complete. It can take a while.",
     "new_volumes_failed": "NDL Search couldn't be reached. Try again later.",
-    "add_to_wanted": "Want"
+    "add_to_wanted": "Want",
+    "series_show_all": "All volumes ({})"
 }

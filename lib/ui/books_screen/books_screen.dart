@@ -900,6 +900,20 @@ class _BooksScreenState extends State<BooksScreen>
     );
   }
 
+  // the lists of the tabs, by their numbers
+  BookStatus _statusOfList(int listNumber) {
+    switch (listNumber) {
+      case 0:
+        return BookStatus.read;
+      case 1:
+        return BookStatus.inProgress;
+      case 2:
+        return BookStatus.forLater;
+      default:
+        return BookStatus.unfinished;
+    }
+  }
+
   StreamBuilder<List<Book>> _buildBooksTabView({
     required int listNumber,
     required Stream<List<Book>> stream,
@@ -944,6 +958,7 @@ class _BooksScreenState extends State<BooksScreen>
                   gridSize: displayState.gridSize,
                   titleOverCover: displayState.showTitleOverCover,
                   seriesGroups: seriesGroups,
+                  seriesStatus: _statusOfList(listNumber),
                   filteredBooksCount: sorted.length,
                 );
               } else {
@@ -952,6 +967,7 @@ class _BooksScreenState extends State<BooksScreen>
                   listNumber: listNumber,
                   allBooksCount: snapshot.data!.length,
                   seriesGroups: seriesGroups,
+                  seriesStatus: _statusOfList(listNumber),
                   filteredBooksCount: sorted.length,
                   showAuthorHeaders: sortState.grouping == BookGrouping.author,
                 );

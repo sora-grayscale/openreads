@@ -15,17 +15,20 @@ import 'package:openreads/ui/series_screen/add_volumes_dialog.dart';
 import 'package:openreads/ui/series_screen/series_name_dialog.dart';
 import 'package:openreads/core/helpers/series_merge.dart';
 
-/// All the volumes of a series, of any status, with what's been read
-/// and what's missing
+/// The volumes of a series, with what's been read and what's missing
 class SeriesScreen extends StatelessWidget {
   const SeriesScreen({
     super.key,
     required this.seriesKey,
     required this.title,
+    this.status,
   });
 
   final String seriesKey;
   final String title;
+
+  // the status of the tab it was opened from, whose volumes are listed
+  final BookStatus? status;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +70,7 @@ class SeriesScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildProgress(context, books),
-              Expanded(child: _buildBooks(books)),
+              Expanded(child: _SeriesBooks(books: books, status: status)),
             ],
           );
         },
@@ -196,6 +199,60 @@ class SeriesScreen extends StatelessWidget {
       updated.tags = tagsWith(book, completedTag, added: completed);
       bookCubit.updateBook(updated);
     }
+  }
+}
+
+/// The volumes of the series, only the ones of [status] unless all are
+/// to be shown, e.g. the books to read when opened from 積読
+class _SeriesBooks extends StatefulWidget {
+  const _SeriesBooks({required this.books, required this.status});
+
+  final List<Book> books;
+  final BookStatus? status;
+
+  @override
+  State<_SeriesBooks> createState() => _SeriesBooksState();
+}
+
+class _SeriesBooksState extends State<_SeriesBooks> {
+  bool _showAll = false;
+
+  // as in the tab it was opened from, where wanted books aren't
+  bool _isInList(Book book, BookStatus status) =>
+      book.status == status &&
+      (status != BookStatus.forLater || !hasTag(book, wantTag));
+
+  @override
+  Widget build(BuildContext context) {
+    final status = widget.status;
+    final inList = status != null
+        ? widget.books.where((e) => _isInList(e, status)).toList()
+        : widget.books;
+    // e.g. the last of them was finished here
+    final canFilter = status != null && inList.isNotEmpty;
+    final books = canFilter && !_showAll ? inList : widget.books;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (canFilter && inList.length < widget.books.length)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilterChip(
+                label: Text(
+                  LocaleKeys.series_show_all
+                      .tr(args: ['${widget.books.length}']),
+                ),
+                selected: _showAll,
+                onSelected: (value) => setState(() => _showAll = value),
+              ),
+            ),
+          ),
+        Expanded(child: _buildBooks(books)),
+      ],
+    );
   }
 
   Widget _buildBooks(List<Book> books) {

@@ -394,4 +394,5 @@ abstract class LocaleKeys {
   static const new_volumes_hint = 'new_volumes_hint';
   static const new_volumes_failed = 'new_volumes_failed';
   static const add_to_wanted = 'add_to_wanted';
+  static const series_show_all = 'series_show_all';
 }
