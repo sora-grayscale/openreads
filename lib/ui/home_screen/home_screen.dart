@@ -26,6 +26,7 @@ import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/ui/add_book_screen/add_book_screen.dart';
 import 'package:openreads/ui/books_screen/books_screen.dart';
 import 'package:openreads/ui/display_screen/display_screen.dart';
+import 'package:openreads/ui/friends_screen/card_sync_trigger.dart';
 import 'package:openreads/ui/friends_screen/friends_screen.dart';
 import 'package:openreads/ui/bulk_scan_screen/bulk_scan_screen.dart';
 import 'package:openreads/ui/library_check_screen/library_check_screen.dart';
@@ -306,7 +307,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
           return BlocBuilder<SelectedBooksCubit, List<int>>(
               builder: (context, list) {
-            return PopScope(
+            return CardSyncTrigger(
+                child: PopScope(
               canPop: list.isEmpty && currentPageIndex == _booksPage,
               onPopInvokedWithResult: (didPop, result) {
                 if (didPop) {
@@ -339,7 +341,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ),
               ),
-            );
+            ));
           });
         } else {
           return const SizedBox();

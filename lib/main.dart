@@ -36,6 +36,7 @@ import 'package:openreads/logic/cubit/default_book_tags_cubit.dart';
 import 'package:openreads/logic/cubit/display_cubit.dart';
 import 'package:openreads/logic/cubit/developer_mode_cubit.dart';
 import 'package:openreads/logic/cubit/edit_book_cubit.dart';
+import 'package:openreads/logic/cubit/card_sync_cubit.dart';
 import 'package:openreads/logic/cubit/friends_cubit.dart';
 import 'package:openreads/logic/cubit/selected_books_cubit.dart';
 import 'package:openreads/resources/connectivity_service.dart';
@@ -121,6 +122,7 @@ class App extends StatelessWidget {
       BlocProvider(create: (_) => MigrationV1ToV2Bloc()),
       BlocProvider(create: (_) => DeveloperModeCubit()),
       BlocProvider(create: (_) => FriendsCubit()),
+      BlocProvider(create: (_) => CardSyncCubit()),
     ];
 
     final sortProviders = [

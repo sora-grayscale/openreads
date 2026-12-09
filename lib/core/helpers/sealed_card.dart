@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:openreads/core/nostr/event.dart';
 import 'package:openreads/core/nostr/gift_wrap.dart';
 import 'package:openreads/core/nostr/hex.dart';
+import 'package:openreads/core/nostr/nip44.dart';
 import 'package:openreads/core/nostr/keys.dart';
 import 'package:openreads/model/reading_card.dart';
 
@@ -39,12 +40,36 @@ enum SealedCardProblem {
   tooBig,
 }
 
+/// A friend to seal a card for: their identity in the card, and the key
+/// it's wrapped to, the same in a file, their prekey on a relay (#34)
+class SealRecipient {
+  const SealRecipient(this.identityKey, [String? wrapKey])
+      : wrapKey = wrapKey ?? identityKey;
+  final String identityKey;
+  final String wrapKey;
+}
+
 /// The events of my card for the friends with these keys
 List<NostrEvent> sealCard(
   ReadingCard card, {
   required String privateKey,
   required List<String> recipients,
   required DateTime now,
+}) =>
+    sealCardFor(
+      card,
+      privateKey: privateKey,
+      recipients: [for (final key in recipients) SealRecipient(key)],
+      now: now,
+    );
+
+/// The events of my card for the friends, with an expiration on relays
+List<NostrEvent> sealCardFor(
+  ReadingCard card, {
+  required String privateKey,
+  required List<SealRecipient> recipients,
+  required DateTime now,
+  DateTime? expiration,
 }) {
   // friends keep it as plain JSON, it has to be read again
   final json = card.encode();
@@ -72,15 +97,19 @@ List<NostrEvent> sealCard(
             createdAt: unixSeconds(card.updatedAt),
             kind: cardKind,
             tags: [
-              ['p', recipient],
+              ['p', recipient.identityKey],
               ['v', '1'],
               ['part', '$i', '${parts.length}', hash],
             ],
             content: base64.encode(parts[i]),
           ),
           senderPrivateKey: privateKey,
-          recipientPublicKey: recipient,
+          recipientPublicKey: recipient.wrapKey,
           now: now,
+          extraTags: [
+            if (expiration != null)
+              ['expiration', '${unixSeconds(expiration)}'],
+          ],
         ),
   ];
 }
@@ -152,6 +181,7 @@ class _Parts {
   final int count;
   final int createdAt;
   final parts = <int, List<int>>{};
+  final wraps = <String>[];
 }
 
 /// The newest whole card for me in the events
@@ -163,19 +193,74 @@ OpenedCard openSealedCard(List<NostrEvent> events, String privateKey) {
 
 /// The newest whole card of each sender for me in the events
 List<OpenedCard> openSealedCards(List<NostrEvent> events, String privateKey) {
-  final me = publicKeyOf(privateKey);
+  final collected = collectSealedCards(
+    events,
+    identityPrivateKey: privateKey,
+    maxWraps: 2 * maxCardParts,
+  );
+  if (collected.forMe == 0) {
+    throw const SealedCardException(SealedCardProblem.notForMe);
+  }
+  if (collected.cards.isEmpty) {
+    if (collected.tooNew.isNotEmpty) throw CardTooNewException();
+    throw const SealedCardException(SealedCardProblem.broken);
+  }
+  return collected.cards;
+}
+
+/// What was found in the events, without throwing, e.g. for many friends
+/// on a relay where one card can't be read
+class CollectedCards {
+  const CollectedCards(this.cards, this.tooNew, this.forMe,
+      [this.done = const {}]);
+
+  /// The newest whole card of each sender
+  final List<OpenedCard> cards;
+
+  /// Senders with a card for a newer version of the app
+  final Set<String> tooNew;
+
+  /// Wraps for me
+  final int forMe;
+
+  /// Ids of the wraps that needn't be opened again: not a part of a card
+  /// of a friend, or of a card that was whole. Parts of a card that isn't
+  /// whole yet and cards for a newer app are opened again.
+  final Set<String> done;
+}
+
+/// The cards in the events wrapped to one of [wrapKeys] (by public key,
+/// my identity key by default) for my identity. Only [maxWraps] are
+/// opened, in the order of [events].
+CollectedCards collectSealedCards(
+  List<NostrEvent> events, {
+  required String identityPrivateKey,
+  Map<String, String>? wrapKeys,
+  Set<String>? allowedSenders,
+  int maxWraps = 10000,
+}) {
+  final me = publicKeyOf(identityPrivateKey);
+  final keys = wrapKeys ?? {me: identityPrivateKey};
   final cards = <String, _Parts>{};
+  final done = <String>{};
   var forMe = 0;
 
   for (final wrap in events) {
-    if (wrap.kind != giftWrapKind || wrap.tagValue('p') != me) continue;
-    // not minutes of keys for a file made to be slow
-    if (++forMe > 2 * maxCardParts) break;
+    final wrapKey = keys[wrap.tagValue('p')];
+    if (wrap.kind != giftWrapKind || wrapKey == null) continue;
+    // not minutes of keys for events made to be slow
+    if (++forMe > maxWraps) break;
+    // the ones not kept for later are done
+    done.add(wrap.id);
+    if (wrap.content.length > maxNip44Payload) continue;
 
     final Unwrapped opened;
     try {
-      opened = unwrapGift(wrap, privateKey);
+      opened = unwrapGift(wrap, wrapKey);
     } on GiftWrapException {
+      continue;
+    }
+    if (allowedSenders != null && !allowedSenders.contains(opened.sender)) {
       continue;
     }
     final rumor = opened.rumor;
@@ -211,16 +296,16 @@ List<OpenedCard> openSealedCards(List<NostrEvent> events, String privateKey) {
     final key = '${opened.sender}:${part[2]}:$count:${rumor.createdAt}';
     final parts = cards.putIfAbsent(key, () => _Parts(count, rumor.createdAt));
     parts.parts[index] = bytes;
-  }
-
-  if (forMe == 0) {
-    throw const SealedCardException(SealedCardProblem.notForMe);
+    parts.wraps.add(wrap.id);
+    done.remove(wrap.id);
   }
 
   final newest = <String, OpenedCard>{};
+  final tooNew = <String>{};
   for (final entry in cards.entries) {
     final parts = entry.value;
     if (parts.parts.length != parts.count) continue;
+    done.addAll(parts.wraps);
 
     final gzipped = [
       for (var i = 0; i < parts.count; i++) ...parts.parts[i]!,
@@ -232,7 +317,10 @@ List<OpenedCard> openSealedCards(List<NostrEvent> events, String privateKey) {
     try {
       card = ReadingCard.decode(gzipped);
     } on CardTooNewException {
-      rethrow;
+      tooNew.add(fields[0]);
+      // read again after an update of the app
+      done.removeAll(parts.wraps);
+      continue;
     } catch (_) {
       continue;
     }
@@ -244,8 +332,5 @@ List<OpenedCard> openSealedCards(List<NostrEvent> events, String privateKey) {
       newest[fields[0]] = OpenedCard(sender: fields[0], card: card);
     }
   }
-  if (newest.isEmpty) {
-    throw const SealedCardException(SealedCardProblem.broken);
-  }
-  return newest.values.toList();
+  return CollectedCards(newest.values.toList(), tooNew, forMe, done);
 }

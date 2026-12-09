@@ -207,38 +207,11 @@ Future<void> importCardBytes(BuildContext context, List<int> bytes) async {
   }
 
   final state = cubit.state;
-  if (card.fromId == state.myId) {
-    errorSnackBar(LocaleKeys.card_own.tr());
-    return;
-  }
-  // a card from the future would keep the real ones out
-  if (card.updatedAt.isAfter(DateTime.now().add(const Duration(days: 1)))) {
-    errorSnackBar(LocaleKeys.card_future.tr());
-    return;
-  }
-
   final existing = state.friendWithCardId(card.fromId);
-  if (sender != null) {
-    // signed: only from a friend added with their QR code, with their id
-    if (state.friendWithKeyAndCardId(sender, card.fromId) == null) {
-      errorSnackBar(state.friendWithKey(sender) == null
-          ? LocaleKeys.card_unknown_key.tr()
-          : LocaleKeys.card_not_a_card.tr());
-      return;
-    }
-  } else if (existing?.pubkey != null) {
-    // not back to plain cards once the keys were exchanged
-    errorSnackBar(LocaleKeys.card_needs_seal.tr(args: [existing!.name]));
-    return;
-  }
-
-  // the same card again if the file of it was lost
-  final lost = existing != null && state.cards[existing.friendId] == null;
-  if (existing != null &&
-      (lost
-          ? card.updatedAt.isBefore(existing.updatedAt)
-          : !card.updatedAt.isAfter(existing.updatedAt))) {
-    errorSnackBar(LocaleKeys.card_older.tr(args: [existing.name]));
+  final problem =
+      checkCardImport(state, card, sender: sender, now: DateTime.now());
+  if (problem != null) {
+    errorSnackBar(_problemText(problem, existing));
     return;
   }
   if (!context.mounted) return;
@@ -280,7 +253,10 @@ Future<void> importCardBytes(BuildContext context, List<int> bytes) async {
   }
 
   try {
-    await cubit.importCard(card);
+    if (!await cubit.importCard(card)) {
+      errorSnackBar(LocaleKeys.card_older.tr(args: [card.fromName]));
+      return;
+    }
   } catch (_) {
     errorSnackBar(LocaleKeys.card_import_failed.tr());
     return;
@@ -301,6 +277,23 @@ Future<void> importCardBytes(BuildContext context, List<int> bytes) async {
         },
       ),
     ));
+}
+
+String _problemText(CardImportProblem problem, Friend? existing) {
+  switch (problem) {
+    case CardImportProblem.own:
+      return LocaleKeys.card_own.tr();
+    case CardImportProblem.future:
+      return LocaleKeys.card_future.tr();
+    case CardImportProblem.unknownKey:
+      return LocaleKeys.card_unknown_key.tr();
+    case CardImportProblem.wrongId:
+      return LocaleKeys.card_not_a_card.tr();
+    case CardImportProblem.needsSeal:
+      return LocaleKeys.card_needs_seal.tr(args: [existing?.name ?? '']);
+    case CardImportProblem.older:
+      return LocaleKeys.card_older.tr(args: [existing?.name ?? '']);
+  }
 }
 
 // books being added, not twice if tapped twice

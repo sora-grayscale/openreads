@@ -149,6 +149,64 @@ class FriendsState {
   }
 }
 
+/// Why a card of a friend isn't imported
+enum CardImportProblem {
+  /// My own card
+  own,
+
+  /// From the future, it would keep the real ones out
+  future,
+
+  /// Signed by a key of no friend
+  unknownKey,
+
+  /// Signed by a friend, but with the id of another one
+  wrongId,
+
+  /// Not signed, from a friend whose key I have
+  needsSeal,
+
+  /// Not newer than the card I have
+  older,
+}
+
+/// null if the card can be imported. [sender] is the key that signed it,
+/// null for a plain card.
+CardImportProblem? checkCardImport(
+  FriendsState state,
+  ReadingCard card, {
+  String? sender,
+  required DateTime now,
+}) {
+  if (card.fromId == state.myId) return CardImportProblem.own;
+  if (card.updatedAt.isAfter(now.add(const Duration(days: 1)))) {
+    return CardImportProblem.future;
+  }
+
+  final existing = state.friendWithCardId(card.fromId);
+  if (sender != null) {
+    // signed: only from a friend added with their QR code, with their id
+    if (state.friendWithKeyAndCardId(sender, card.fromId) == null) {
+      return state.friendWithKey(sender) == null
+          ? CardImportProblem.unknownKey
+          : CardImportProblem.wrongId;
+    }
+  } else if (existing?.pubkey != null) {
+    // not back to plain cards once the keys were exchanged
+    return CardImportProblem.needsSeal;
+  }
+
+  if (existing != null) {
+    // the same card again if the file of it was lost
+    final lost = state.cards[existing.friendId] == null;
+    final older = lost
+        ? card.updatedAt.isBefore(existing.updatedAt)
+        : !card.updatedAt.isAfter(existing.updatedAt);
+    if (older) return CardImportProblem.older;
+  }
+  return null;
+}
+
 /// My reading card and the cards of my friends (#32)
 class FriendsCubit extends HydratedCubit<FriendsState> {
   FriendsCubit() : super(const FriendsState()) {
@@ -203,9 +261,24 @@ class FriendsCubit extends HydratedCubit<FriendsState> {
         sharedFinishedCount: finishedCount,
       ));
 
-  /// Keeps the card as the latest one of the friend
-  Future<void> importCard(ReadingCard card) async {
+  // imports from a file and from relays (#34) one at a time
+  Future<void> _importing = Future.value();
+
+  /// Keeps the card as the latest one of the friend, false if a newer one
+  /// came meanwhile
+  Future<bool> importCard(ReadingCard card) {
+    final result = _importing.then((_) => _importCard(card));
+    _importing = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
+  Future<bool> _importCard(ReadingCard card) async {
     final existing = state.friendWithCardId(card.fromId);
+    if (existing != null &&
+        state.cards[existing.friendId] != null &&
+        !card.updatedAt.isAfter(existing.updatedAt)) {
+      return false;
+    }
     final friendId = existing?.friendId ?? randomId();
 
     await _directory.create(recursive: true);
@@ -230,6 +303,7 @@ class FriendsCubit extends HydratedCubit<FriendsState> {
       ],
       cards: {...state.cards, friendId: card},
     ));
+    return true;
   }
 
   /// Keeps the key of a friend from their QR code (#33). A friend

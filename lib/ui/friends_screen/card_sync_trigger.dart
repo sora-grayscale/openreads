@@ -1,0 +1,93 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:openreads/logic/cubit/card_sync_cubit.dart';
+import 'package:openreads/logic/cubit/friends_cubit.dart';
+import 'package:openreads/logic/ja/card_sync_state.dart';
+import 'package:openreads/main.dart';
+
+/// Starts the exchange of cards (#34): when the app opens or comes back,
+/// a while after books changed, and when a friend was added with a key
+class CardSyncTrigger extends StatefulWidget {
+  const CardSyncTrigger({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<CardSyncTrigger> createState() => _CardSyncTriggerState();
+}
+
+/// A run now, e.g. pulled to refresh
+Future<void> syncCardsNow(BuildContext context) =>
+    context.read<CardSyncCubit>().sync(
+          friends: context.read<FriendsCubit>(),
+          books: bookCubit.allBooks.first,
+          minInterval: const Duration(seconds: 30),
+        );
+
+class _CardSyncTriggerState extends State<CardSyncTrigger>
+    with WidgetsBindingObserver {
+  StreamSubscription<void>? _books;
+  Timer? _debounce;
+
+  void _sync([Duration minInterval = CardSyncCubit.interval]) {
+    if (!mounted) return;
+    context.read<CardSyncCubit>().sync(
+          friends: context.read<FriendsCubit>(),
+          books: bookCubit.allBooks.first,
+          minInterval: minInterval,
+        );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<CardSyncCubit>().prune();
+      _sync();
+    });
+    // the first list is the books there were
+    _books = bookCubit.allBooks.skip(1).listen((_) {
+      _debounce?.cancel();
+      _debounce = Timer(
+        const Duration(minutes: 1),
+        () => _sync(const Duration(minutes: 1)),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _books?.cancel();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _sync();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<FriendsCubit, FriendsState>(
+          listenWhen: (previous, current) =>
+              previous.friendKeys.length < current.friendKeys.length,
+          listener: (_, __) => _sync(const Duration(seconds: 30)),
+        ),
+        BlocListener<CardSyncCubit, CardSyncState>(
+          listenWhen: (previous, current) =>
+              !previous.enabled && current.enabled,
+          listener: (_, __) => _sync(Duration.zero),
+        ),
+      ],
+      child: widget.child,
+    );
+  }
+}

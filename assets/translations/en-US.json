@@ -453,5 +453,14 @@
     "friend_signed": "Signed",
     "friend_qr_link": "This QR is for your friend {} (it says {}). Link their key? Do it only if you scanned it from their phone.",
     "friend_qr_key_used": "This key is already of your friend {}",
-    "my_key_changed": "Your key is new (e.g. after a restore). Ask your friends to scan your QR again."
+    "my_key_changed": "Your key is new (e.g. after a restore). Ask your friends to scan your QR again.",
+    "auto_exchange": "Exchange cards automatically",
+    "auto_exchange_subtitle": "With friends added with QR, encrypted, through Nostr relays",
+    "auto_exchange_consent": "Exchange cards with your friends automatically?\n\n• Your card is encrypted and sent through public Nostr relays (nos.lol, yabu.me, relay.damus.io). Only friends added with QR can read it.\n• What relays can see: your public key, a key to receive cards (a new one each week), when you use the app, your IP address, who you exchange cards with, and roughly how big your cards are and how often they're sent. Anyone who knows your public key can see that you use this.\n• Cards are marked to be deleted after 14 days (the relays decide if they do). The keys to receive cards change each week and the old ones are deleted after 1–2 weeks. Cards sent before that can't be read, even if a relay kept them or your phone is stolen (except the latest cards of friends saved on your phone).\n• When you turn this off, friends are told to stop sending and the keys to receive cards are deleted. What is already on relays may stay until it expires (cards 14 days, keys 30 days).\n• Only friends added with QR who also turned this on.",
+    "auto_exchange_turn_on": "Turn on",
+    "auto_exchange_running": "Exchanging…",
+    "auto_exchange_last": "Last exchanged {}",
+    "auto_exchange_failed": "The last exchange had a problem (tap for details)",
+    "auto_exchange_no_friends": "Starts when you add a friend with QR",
+    "friend_waiting_key": "Their key to receive cards isn't found yet (it comes when they turn on the exchange)"
 }

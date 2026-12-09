@@ -88,6 +88,51 @@ void main() {
     );
   });
 
+  test('parts of a card that is not whole are opened again later', () {
+    final random = Random(2);
+    final big = ReadingCard(
+      fromId: '0123456789abcdef0123456789abcdef',
+      fromName: 'アリス',
+      updatedAt: DateTime.utc(2026, 12, 9),
+      books: [
+        for (var i = 0; i < 1500; i++)
+          CardBook(
+            title: base64.encode(List.generate(30, (_) => random.nextInt(256))),
+            author: 'a',
+            status: BookStatus.read,
+          ),
+      ],
+    );
+    final events = sealCard(
+      big,
+      privateKey: alice,
+      recipients: [publicKeyOf(bob)],
+      now: now,
+    );
+    final stranger = sealCard(
+      card(),
+      privateKey: eve,
+      recipients: [publicKeyOf(bob)],
+      now: now,
+    );
+    final partial = collectSealedCards(
+      [...events.sublist(1), ...stranger],
+      identityPrivateKey: bob,
+      allowedSenders: {publicKeyOf(alice)},
+    );
+    expect(partial.cards, isEmpty);
+    // the stranger's is done, the parts wait for the missing one
+    expect(partial.done, stranger.map((e) => e.id).toSet());
+
+    final whole = collectSealedCards(
+      events,
+      identityPrivateKey: bob,
+      allowedSenders: {publicKeyOf(alice)},
+    );
+    expect(whole.cards, hasLength(1));
+    expect(whole.done, events.map((e) => e.id).toSet());
+  });
+
   test('a sealed file is opened by its bytes', () {
     final bytes = sealedFile(sealCard(
       card(),

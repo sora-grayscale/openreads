@@ -8,6 +8,9 @@ import 'package:pointycastle/api.dart' show KeyParameter, ParametersWithIV;
 import 'package:pointycastle/stream/chacha7539.dart';
 
 /// NIP-44 v2 encryption, https://github.com/nostr-protocol/nips/blob/master/44.md
+/// The longest base64 payload of a plaintext of 65535 bytes
+const maxNip44Payload = 87472;
+
 /// Only plaintexts up to 65535 bytes, the longer ones of the 2026 change
 /// aren't needed as cards are sent in parts.
 
@@ -137,7 +140,7 @@ String nip44Decrypt(String payload, List<int> conversationKey) {
   if (payload.isEmpty || payload[0] == '#') {
     throw const Nip44Exception('unknown version');
   }
-  if (payload.length < 132 || payload.length > 87472) {
+  if (payload.length < 132 || payload.length > maxNip44Payload) {
     throw const Nip44Exception('invalid payload size');
   }
   final Uint8List data;

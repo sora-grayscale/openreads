@@ -458,4 +458,13 @@ abstract class LocaleKeys {
   static const friend_qr_link = 'friend_qr_link';
   static const friend_qr_key_used = 'friend_qr_key_used';
   static const my_key_changed = 'my_key_changed';
+  static const auto_exchange = 'auto_exchange';
+  static const auto_exchange_subtitle = 'auto_exchange_subtitle';
+  static const auto_exchange_consent = 'auto_exchange_consent';
+  static const auto_exchange_turn_on = 'auto_exchange_turn_on';
+  static const auto_exchange_running = 'auto_exchange_running';
+  static const auto_exchange_last = 'auto_exchange_last';
+  static const auto_exchange_failed = 'auto_exchange_failed';
+  static const auto_exchange_no_friends = 'auto_exchange_no_friends';
+  static const friend_waiting_key = 'friend_waiting_key';
 }
