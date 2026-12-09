@@ -18,6 +18,8 @@ import 'package:openreads/logic/cubit/default_book_status_cubit.dart';
 import 'package:openreads/logic/cubit/edit_book_cubit.dart';
 import 'package:openreads/logic/cubit/selected_books_cubit.dart';
 import 'package:openreads/model/book.dart';
+import 'package:openreads/ui/wanted_screen/wanted_screen.dart';
+import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/ui/add_book_screen/add_book_screen.dart';
 import 'package:openreads/ui/books_screen/books_screen.dart';
 import 'package:openreads/ui/display_screen/display_screen.dart';
@@ -88,7 +90,17 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // the pages of the navigation bar
+  static const _booksPage = 0;
+  static const _wantedPage = 1;
+  static const _statisticsPage = 2;
+
+  // a book added from the wanted books is wanted
+  bool get _addingWanted => currentPageIndex == _wantedPage;
+
   BookStatus _getStatusForNewBook() {
+    if (_addingWanted) return BookStatus.forLater;
+
     final tabIndex = context.read<BooksTabIndexCubit>().state;
     return context.read<BookListsOrderCubit>().state[tabIndex];
   }
@@ -97,9 +109,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final status = _getStatusForNewBook();
     final defaultBookFormat = context.read<DefaultBooksFormatCubit>().state;
 
-    context.read<EditBookCubit>().setBook(
-          Book.empty(status: status, bookFormat: defaultBookFormat),
-        );
+    final book = Book.empty(status: status, bookFormat: defaultBookFormat);
+    if (_addingWanted) book.tags = wantTag;
+    context.read<EditBookCubit>().setBook(book);
   }
 
   void _goToSearchInUserBooksPage() {
@@ -113,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (!mounted) return;
 
-    if (currentPageIndex == 0) {
+    if (currentPageIndex == _booksPage) {
       if (choice == menuOptions[0]) {
         openSortFilterSheet();
       } else if (choice == menuOptions[1]) {
@@ -121,7 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
       } else if (choice == menuOptions[2]) {
         goToSettingsScreen();
       }
-    } else if (currentPageIndex == 1) {
+    } else {
       if (choice == menuOptions[0]) {
         goToSettingsScreen();
       }
@@ -186,6 +198,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (context) => SearchOLScreen(
           status: _getStatusForNewBook(),
+          wanted: _addingWanted,
         ),
       ),
     );
@@ -209,6 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context) => SearchOLScreen(
           scan: true,
           status: _getStatusForNewBook(),
+          wanted: _addingWanted,
         ),
       ),
     );
@@ -222,7 +236,10 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => BulkScanScreen(status: _getStatusForNewBook()),
+        builder: (context) => BulkScanScreen(
+          status: _getStatusForNewBook(),
+          wanted: _addingWanted,
+        ),
       ),
     );
   }
@@ -238,6 +255,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (context) => LibraryCheckScreen(
           status: _getStatusForNewBook(),
+          wanted: _addingWanted,
         ),
       ),
     );
@@ -246,7 +264,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _generateMenuOptions() {
     menuOptions = [];
 
-    if (currentPageIndex == 0) {
+    if (currentPageIndex == _booksPage) {
       menuOptions.add(LocaleKeys.sort_filter.tr());
       menuOptions.add(LocaleKeys.display.tr());
     }
@@ -272,17 +290,17 @@ class _HomeScreenState extends State<HomeScreen> {
           return BlocBuilder<SelectedBooksCubit, List<int>>(
               builder: (context, list) {
             return PopScope(
-              canPop: list.isEmpty && currentPageIndex == 0,
+              canPop: list.isEmpty && currentPageIndex == _booksPage,
               onPopInvokedWithResult: (didPop, result) {
                 if (didPop) {
                   return;
                 }
 
-                if (currentPageIndex == 0) {
+                if (currentPageIndex == _booksPage) {
                   context.read<SelectedBooksCubit>().resetSelection();
                 } else {
                   setState(() {
-                    currentPageIndex = 0;
+                    currentPageIndex = _booksPage;
                   });
                 }
               },
@@ -314,11 +332,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildScaffoldBody() {
-    return currentPageIndex == 0
-        ? const BooksScreen()
-        : currentPageIndex == 1
-            ? const StatisticsScreen()
-            : const SizedBox.shrink();
+    switch (currentPageIndex) {
+      case _booksPage:
+        return const BooksScreen();
+      case _wantedPage:
+        return const WantedScreen();
+      case _statisticsPage:
+        return const StatisticsScreen();
+      default:
+        return const SizedBox.shrink();
+    }
   }
 
   AppBar _buildMultiSelectAppBar(
@@ -347,7 +370,7 @@ class _HomeScreenState extends State<HomeScreen> {
     SetThemeState state,
     List<int> multiSelectList,
   ) {
-    return currentPageIndex != 0
+    return currentPageIndex == _statisticsPage
         ? const SizedBox.shrink()
         : multiSelectList.isNotEmpty
             ? MultiSelectFAB()
@@ -370,7 +393,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       actions: [
-        currentPageIndex == 0
+        currentPageIndex == _booksPage
             ? IconButton(
                 onPressed: _goToSearchInUserBooksPage,
                 icon: const Icon(Icons.search),

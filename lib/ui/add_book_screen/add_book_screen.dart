@@ -506,9 +506,10 @@ class _AddBookScreenState extends State<AddBookScreen> {
   void _setDefaultTags(Book book) {
     final defaultTags = context.read<DefaultBookTagsCubit>().state;
 
+    // e.g. マンガ or ほしい set when the book was found
     if (book.id == null) {
       context.read<EditBookCubit>().setBook(book.copyWith(
-            tags: defaultTags.isNotEmpty ? defaultTags.join('|||||') : null,
+            tags: withDefaultTags(book.tags, defaultTags),
           ));
     }
   }

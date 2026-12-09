@@ -358,4 +358,9 @@ abstract class LocaleKeys {
   static const add_volumes_to = 'add_volumes_to';
   static const add_volumes_hint = 'add_volumes_hint';
   static const volumes_added = 'volumes_added';
+  static const wanted_books = 'wanted_books';
+  static const mark_bought = 'mark_bought';
+  static const moved_to_for_later = 'moved_to_for_later';
+  static const undo = 'undo';
+  static const no_wanted_books = 'no_wanted_books';
 }

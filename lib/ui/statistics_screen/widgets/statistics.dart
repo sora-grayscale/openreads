@@ -369,7 +369,8 @@ class Statistics extends StatelessWidget {
       list: [
         state.finishedBooks.length,
         state.inProgressBooks.length,
-        state.forLaterBooks.length,
+        // wanted books aren't owned yet
+        state.forLaterBooks.where((e) => !hasTag(e, wantTag)).length,
         state.unfinishedBooks.length,
       ],
     );

@@ -31,5 +31,11 @@ void main() {
     expect(newBookTags(['a'], isManga: true), 'a|||||マンガ');
     expect(newBookTags([], isManga: false), null);
     expect(newBookTags(['マンガ'], isManga: true), 'マンガ');
+    expect(newBookTags([], isManga: true, wanted: true), 'マンガ|||||ほしい');
+  });
+
+  test('withDefaultTags keeps the tags of the book', () {
+    expect(withDefaultTags('マンガ', ['a', 'マンガ']), 'マンガ|||||a');
+    expect(withDefaultTags(null, []), null);
   });
 }

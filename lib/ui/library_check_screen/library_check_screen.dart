@@ -19,10 +19,15 @@ import 'package:permission_handler/permission_handler.dart';
 /// Scans books one after another, e.g. in a bookstore, and tells whether
 /// they are in the library and which volumes of their series are
 class LibraryCheckScreen extends StatefulWidget {
-  const LibraryCheckScreen({super.key, required this.status});
+  const LibraryCheckScreen({
+    super.key,
+    required this.status,
+    this.wanted = false,
+  });
 
   // for a book that is added from here
   final BookStatus status;
+  final bool wanted;
 
   @override
   State<LibraryCheckScreen> createState() => _LibraryCheckScreenState();
@@ -37,6 +42,7 @@ class _LibraryCheckScreenState extends State<LibraryCheckScreen> {
 
   // the book is in the library as a wanted book
   bool _wanted = false;
+  List<Book> _wantedBooks = const [];
 
   Future<void> _onScan(Code code) async {
     final text = code.text;
@@ -59,6 +65,7 @@ class _LibraryCheckScreenState extends State<LibraryCheckScreen> {
       _isbn = text;
       _owned = owned;
       _wanted = inLibrary.length > owned.length;
+      _wantedBooks = inLibrary.where((e) => hasTag(e, wantTag)).toList();
       _found = null;
       _seriesInLibrary =
           inLibrary.isNotEmpty ? _seriesOf(inLibrary.first, library) : const [];
@@ -128,9 +135,25 @@ class _LibraryCheckScreenState extends State<LibraryCheckScreen> {
         builder: (context) => SearchOLScreen(
           status: widget.status,
           isbn: isbn,
+          wanted: widget.wanted,
         ),
       ),
     );
+  }
+
+  // the wanted book is found in a book store and bought
+  void _markBought() {
+    final now = DateTime.now();
+    final bought = [for (final book in _wantedBooks) boughtBook(book, now)];
+    for (final book in bought) {
+      bookCubit.updateBook(book);
+    }
+
+    setState(() {
+      _owned = [..._owned, ...bought];
+      _wantedBooks = const [];
+      _wanted = false;
+    });
   }
 
   @override
@@ -225,7 +248,15 @@ class _LibraryCheckScreenState extends State<LibraryCheckScreen> {
             style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
           ),
         ],
-        if (!isOwned)
+        if (_wanted)
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.tonal(
+              onPressed: _markBought,
+              child: Text(LocaleKeys.mark_bought.tr()),
+            ),
+          )
+        else if (!isOwned)
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton.tonal(

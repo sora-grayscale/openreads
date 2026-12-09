@@ -1,6 +1,7 @@
 import 'package:diacritic/diacritic.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:openreads/core/constants/enums/book_format.dart';
 import 'package:openreads/core/constants/enums/book_grouping.dart';
@@ -32,6 +33,10 @@ class BooksScreen extends StatefulWidget {
 
 class _BooksScreenState extends State<BooksScreen>
     with AutomaticKeepAliveClientMixin, TickerProviderStateMixin {
+  // wanted books are on their own page, they aren't owned yet
+  late final Stream<List<Book>> _toReadBooks = bookCubit.toReadBooks
+      .map((books) => books.where((e) => !hasTag(e, wantTag)).toList());
+
   late TabController _tabController;
   late ScrollController _chipScrollController;
 
@@ -869,7 +874,7 @@ class _BooksScreenState extends State<BooksScreen>
       builder: (context, state) {
         return _buildBooksTabView(
           listNumber: 2,
-          stream: bookCubit.toReadBooks,
+          stream: _toReadBooks,
           sortState: state,
           sorting: _sortForLaterList,
         );

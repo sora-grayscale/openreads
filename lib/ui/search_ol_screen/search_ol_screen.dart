@@ -41,10 +41,14 @@ class SearchOLScreen extends StatefulWidget {
     this.scan = false,
     required this.status,
     this.isbn,
+    this.wanted = false,
   });
 
   final bool scan;
   final BookStatus status;
+
+  // a book added from the wanted books gets the tag ほしい
+  final bool wanted;
 
   // an ISBN to look up at once, e.g. of a book scanned to check the library
   final String? isbn;
@@ -55,6 +59,13 @@ class SearchOLScreen extends StatefulWidget {
 
 class _SearchOLScreenState extends State<SearchOLScreen>
     with AutomaticKeepAliveClientMixin {
+  String? _newBookTags(List<String> defaultTags, {bool isManga = false}) =>
+      newBookTags(
+        defaultTags,
+        isManga: isManga,
+        wanted: widget.wanted && widget.status == BookStatus.forLater,
+      );
+
   final _searchController = TextEditingController();
   int offset = 0;
   final _pageSize = 10;
@@ -112,7 +123,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       publicationYear: firstPublishYear,
       bookFormat: defaultBookFormat,
       readings: List<Reading>.empty(growable: true),
-      tags: defaultTags.isNotEmpty ? defaultTags.join('|||||') : null,
+      tags: _newBookTags(defaultTags),
       dateAdded: DateTime.now(),
       dateModified: DateTime.now(),
     );
@@ -159,7 +170,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       publicationYear: int.tryParse(result.publishDate ?? ''),
       bookFormat: result.physicalFormat ?? defaultBookFormat,
       readings: List<Reading>.empty(growable: true),
-      tags: defaultTags.isNotEmpty == true ? defaultTags.join('|||||') : null,
+      tags: _newBookTags(defaultTags),
       dateAdded: addDate,
       dateModified: addDate,
     );
@@ -200,7 +211,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       favourite: false,
       bookFormat: defaultBookFormat,
       readings: List<Reading>.empty(growable: true),
-      tags: newBookTags(defaultTags, isManga: result.isManga),
+      tags: _newBookTags(defaultTags, isManga: result.isManga),
       dateAdded: addDate,
       dateModified: addDate,
       description: result.description,
@@ -592,7 +603,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
           : null,
       bookFormat: defaultBookFormat,
       readings: List<Reading>.empty(growable: true),
-      tags: defaultTags.isNotEmpty ? defaultTags.join('|||||') : null,
+      tags: _newBookTags(defaultTags),
       dateAdded: DateTime.now(),
       dateModified: DateTime.now(),
     );
@@ -614,6 +625,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
       MaterialPageRoute(
         builder: (context) => SearchOLEditionsScreen(
           status: widget.status,
+          wanted: widget.wanted,
           editions: item.editionKey!,
           title: item.title!,
           subtitle: item.subtitle,

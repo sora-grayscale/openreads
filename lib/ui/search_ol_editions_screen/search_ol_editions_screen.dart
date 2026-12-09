@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/cubit/default_book_status_cubit.dart';
+import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/logic/cubit/default_book_tags_cubit.dart';
 import 'package:openreads/logic/cubit/edit_book_cubit.dart';
 import 'package:openreads/model/reading.dart';
@@ -25,6 +26,7 @@ class SearchOLEditionsScreen extends StatefulWidget {
     required this.olid,
     required this.firstPublishYear,
     required this.status,
+    this.wanted = false,
   });
 
   final List<String> editions;
@@ -36,6 +38,9 @@ class SearchOLEditionsScreen extends StatefulWidget {
   final String? olid;
   final int? firstPublishYear;
   final BookStatus status;
+
+  // a book added from the wanted books gets the tag ほしい
+  final bool wanted;
 
   @override
   State<SearchOLEditionsScreen> createState() => _SearchOLEditionsScreenState();
@@ -74,7 +79,11 @@ class _SearchOLEditionsScreenState extends State<SearchOLEditionsScreen> {
       publicationYear: widget.firstPublishYear,
       bookFormat: result.physicalFormat ?? defaultBookFormat,
       readings: List<Reading>.empty(growable: true),
-      tags: defaultTags.isNotEmpty == true ? defaultTags.join('|||||') : null,
+      tags: newBookTags(
+        defaultTags,
+        isManga: false,
+        wanted: widget.wanted && widget.status == BookStatus.forLater,
+      ),
       dateAdded: addDate,
       dateModified: addDate,
     );

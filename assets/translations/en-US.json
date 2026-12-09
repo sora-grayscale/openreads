@@ -353,5 +353,10 @@
     "add_volumes_from": "From volume",
     "add_volumes_to": "To volume",
     "add_volumes_hint": "Volumes in the library are skipped. The others are added without an ISBN or cover, at most {}.",
-    "volumes_added": "Added {} books"
+    "volumes_added": "Added {} books",
+    "wanted_books": "Wanted",
+    "mark_bought": "Bought",
+    "moved_to_for_later": "Moved to For later",
+    "undo": "Undo",
+    "no_wanted_books": "No wanted books yet. Add one with the + button, or turn on \"Wanted book\" when adding a book."
 }

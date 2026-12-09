@@ -31,9 +31,12 @@ class _ScannedBook {
 
 /// Scans many books one after another and adds them all at once
 class BulkScanScreen extends StatefulWidget {
-  const BulkScanScreen({super.key, required this.status});
+  const BulkScanScreen({super.key, required this.status, this.wanted = false});
 
   final BookStatus status;
+
+  // books added from the wanted books get the tag ほしい
+  final bool wanted;
 
   @override
   State<BulkScanScreen> createState() => _BulkScanScreenState();
@@ -126,7 +129,11 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
           status: _status,
           bookFormat: defaultBookFormat,
           readings: List<Reading>.empty(growable: true),
-          tags: newBookTags(defaultTags, isManga: scanned.result!.isManga),
+          tags: newBookTags(
+            defaultTags,
+            isManga: scanned.result!.isManga,
+            wanted: widget.wanted && _status == BookStatus.forLater,
+          ),
           dateAdded: addDate,
           dateModified: addDate,
           description: scanned.result!.description,
@@ -152,7 +159,11 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => SearchOLScreen(status: _status, isbn: book.isbn),
+        builder: (context) => SearchOLScreen(
+          status: _status,
+          isbn: book.isbn,
+          wanted: widget.wanted,
+        ),
       ),
     );
   }

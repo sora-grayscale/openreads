@@ -34,10 +34,33 @@ String? joinTags(List<String> tags) =>
     tags.isNotEmpty ? tags.join(_separator) : null;
 
 /// Default tags of a new book, with [mangaTag] for a manga
-String? newBookTags(List<String> defaultTags, {required bool isManga}) {
+/// and [wantTag] for a wanted book
+String? newBookTags(
+  List<String> defaultTags, {
+  required bool isManga,
+  bool wanted = false,
+}) {
   final tags = [
     ...defaultTags,
     if (isManga && !defaultTags.contains(mangaTag)) mangaTag,
+    if (wanted && !defaultTags.contains(wantTag)) wantTag,
   ];
-  return tags.isNotEmpty ? tags.join(_separator) : null;
+  return joinTags(tags);
+}
+
+/// The tags of a book with the default tags added, e.g. to keep マンガ
+String? withDefaultTags(String? tags, List<String> defaultTags) {
+  final list =
+      tags != null && tags.isNotEmpty ? tags.split(_separator) : <String>[];
+  return joinTags([
+    ...list,
+    ...defaultTags.where((e) => !list.contains(e)),
+  ]);
+}
+
+/// A wanted book that has been bought, it's to be read now (積読)
+Book boughtBook(Book book, DateTime now) {
+  final bought = book.copyWith(dateModified: now);
+  bought.tags = tagsWith(book, wantTag, added: false);
+  return bought;
 }
