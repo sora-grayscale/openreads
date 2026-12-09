@@ -430,5 +430,6 @@
     "friend_shelf_owned": "In your library",
     "card_future": "The date of this card is in the future",
     "card_replaces": "It replaces the card of {} you have.",
-    "card_replaces_renamed": "It replaces the card of {} you have, with the new name {}."
+    "card_replaces_renamed": "It replaces the card of {} you have, with the new name {}.",
+    "friends_with_book": "Friends who have this book"
 }

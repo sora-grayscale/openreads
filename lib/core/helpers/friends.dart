@@ -320,3 +320,44 @@ int finishedInCardMonth(ReadingCard card) {
 /// my card
 int finishedCount(Iterable<Book> books) => books.where((e) => !e.deleted).fold(
     0, (sum, e) => sum + e.readings.where((r) => r.finishDate != null).length);
+
+/// A friend's copy of a book
+class FriendBook {
+  const FriendBook({
+    required this.friendId,
+    required this.name,
+    required this.book,
+  });
+
+  final String friendId;
+  final String name;
+  final CardBook book;
+}
+
+/// The friends with the same book on their card (#36), the ones reading
+/// or finished first
+List<FriendBook> friendsWithBook(Book book, Iterable<FriendCard> friends) {
+  final keys = matchKeys(book);
+  if (keys.isEmpty) return const [];
+
+  final found = <FriendBook>[];
+  for (final friend in friends) {
+    for (final theirs in friend.card.books) {
+      if (matchKeys(theirs.book).any(keys.contains)) {
+        found.add(FriendBook(
+          friendId: friend.friendId,
+          name: friend.name,
+          book: theirs,
+        ));
+        break;
+      }
+    }
+  }
+  int order(FriendBook e) => const {
+        BookStatus.inProgress: 0,
+        BookStatus.read: 1,
+        BookStatus.unfinished: 2,
+        BookStatus.forLater: 3,
+      }[e.book.status]!;
+  return found..sort((a, b) => order(a).compareTo(order(b)));
+}

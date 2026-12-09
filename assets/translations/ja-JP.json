@@ -403,5 +403,6 @@
     "friend_shelf_owned": "持っている本",
     "card_future": "カードの日付が未来になっています",
     "card_replaces": "これまでの{}さんのカードを置き換えます。",
-    "card_replaces_renamed": "これまでの{}さんのカードを置き換えます。名前が「{}」に変わっています。"
+    "card_replaces_renamed": "これまでの{}さんのカードを置き換えます。名前が「{}」に変わっています。",
+    "friends_with_book": "この本を登録している友達"
 }

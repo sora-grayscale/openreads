@@ -204,6 +204,17 @@ void main() {
     });
   });
 
+  test('friends with the same book, the ones reading first', () {
+    final a = _friend('A', [_theirs('鬼滅の刃 1', finish: DateTime(2026))]);
+    final b = _friend('B', [
+      _theirs('鬼滅の刃 2'),
+      _theirs('鬼滅の刃 1', status: BookStatus.inProgress),
+    ]);
+    final c = _friend('C', [_theirs('鬼滅の刃 2')]);
+    final found = friendsWithBook(_mine('鬼滅の刃 1'), [a, b, c]);
+    expect(found.map((e) => e.name), ['B', 'A']);
+  });
+
   test('books finished in the month of the card', () {
     final friend = _friend(
         'A',

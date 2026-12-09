@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:openreads/core/constants/ja_tags.dart';
+import 'package:openreads/ui/book_screen/widgets/friends_with_book.dart';
 import 'package:openreads/ui/book_screen/widgets/reading_progress_card.dart';
 import 'package:openreads/core/helpers/book_sorting.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
@@ -219,6 +220,10 @@ class BookScreen extends StatelessWidget {
               onChanged: (page) => _setCurrentPage(context, state, page),
             ),
           ),
+        FriendsWithBook(
+          book: state,
+          card: (child) => _buildCard(context, child),
+        ),
         _buildCard(
           context,
           Column(

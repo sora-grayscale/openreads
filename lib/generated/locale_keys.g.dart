@@ -435,4 +435,5 @@ abstract class LocaleKeys {
   static const card_future = 'card_future';
   static const card_replaces = 'card_replaces';
   static const card_replaces_renamed = 'card_replaces_renamed';
+  static const friends_with_book = 'friends_with_book';
 }
