@@ -23,6 +23,7 @@ import 'package:openreads/core/constants/ja_tags.dart';
 import 'package:openreads/ui/add_book_screen/add_book_screen.dart';
 import 'package:openreads/ui/books_screen/books_screen.dart';
 import 'package:openreads/ui/display_screen/display_screen.dart';
+import 'package:openreads/ui/friends_screen/friends_screen.dart';
 import 'package:openreads/ui/bulk_scan_screen/bulk_scan_screen.dart';
 import 'package:openreads/ui/library_check_screen/library_check_screen.dart';
 import 'package:openreads/ui/search_ol_screen/search_ol_screen.dart';
@@ -93,7 +94,8 @@ class _HomeScreenState extends State<HomeScreen> {
   // the pages of the navigation bar
   static const _booksPage = 0;
   static const _wantedPage = 1;
-  static const _statisticsPage = 2;
+  static const _friendsPage = 2;
+  static const _statisticsPage = 3;
 
   // a book added from the wanted books is wanted
   bool get _addingWanted => currentPageIndex == _wantedPage;
@@ -337,6 +339,8 @@ class _HomeScreenState extends State<HomeScreen> {
         return const BooksScreen();
       case _wantedPage:
         return const WantedScreen();
+      case _friendsPage:
+        return const FriendsScreen();
       case _statisticsPage:
         return const StatisticsScreen();
       default:
@@ -370,7 +374,8 @@ class _HomeScreenState extends State<HomeScreen> {
     SetThemeState state,
     List<int> multiSelectList,
   ) {
-    return currentPageIndex == _statisticsPage
+    return currentPageIndex == _statisticsPage ||
+            currentPageIndex == _friendsPage
         ? const SizedBox.shrink()
         // the selection is of the books page
         : multiSelectList.isNotEmpty && currentPageIndex == _booksPage

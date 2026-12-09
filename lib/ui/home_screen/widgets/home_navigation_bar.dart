@@ -62,8 +62,17 @@ class _HomeNavigationBarState extends State<HomeNavigationBar> {
           ),
           NavigationDestination(
             icon: FaIcon(
-              FontAwesomeIcons.chartSimple,
+              FontAwesomeIcons.userGroup,
               color: widget.currentIndex == 2
+                  ? Theme.of(context).colorScheme.onPrimaryContainer
+                  : Theme.of(context).colorScheme.onSurface,
+            ),
+            label: LocaleKeys.friends.tr(),
+          ),
+          NavigationDestination(
+            icon: FaIcon(
+              FontAwesomeIcons.chartSimple,
+              color: widget.currentIndex == 3
                   ? Theme.of(context).colorScheme.onPrimaryContainer
                   : Theme.of(context).colorScheme.onSurface,
             ),

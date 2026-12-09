@@ -36,6 +36,7 @@ import 'package:openreads/logic/cubit/default_book_tags_cubit.dart';
 import 'package:openreads/logic/cubit/display_cubit.dart';
 import 'package:openreads/logic/cubit/developer_mode_cubit.dart';
 import 'package:openreads/logic/cubit/edit_book_cubit.dart';
+import 'package:openreads/logic/cubit/friends_cubit.dart';
 import 'package:openreads/logic/cubit/selected_books_cubit.dart';
 import 'package:openreads/resources/connectivity_service.dart';
 import 'package:openreads/resources/open_library_service.dart';
@@ -48,6 +49,9 @@ late BookCubit bookCubit;
 late Directory appDocumentsDirectory;
 late Directory appTempDirectory;
 late GlobalKey<ScaffoldMessengerState> snackbarKey;
+
+/// To open a dialog from a snack bar that outlives its page
+final navigatorKey = GlobalKey<NavigatorState>();
 late DateFormat dateFormat;
 
 void main() async {
@@ -116,6 +120,7 @@ class App extends StatelessWidget {
       BlocProvider(create: (_) => RatingTypeBloc()),
       BlocProvider(create: (_) => MigrationV1ToV2Bloc()),
       BlocProvider(create: (_) => DeveloperModeCubit()),
+      BlocProvider(create: (_) => FriendsCubit()),
     ];
 
     final sortProviders = [
@@ -307,6 +312,7 @@ class _OpenreadsAppState extends State<OpenreadsApp>
         child: MaterialApp(
           title: Constants.appName,
           scaffoldMessengerKey: snackbarKey,
+          navigatorKey: navigatorKey,
           theme: lightTheme,
           darkTheme: darkTheme,
           themeMode: themeMode,

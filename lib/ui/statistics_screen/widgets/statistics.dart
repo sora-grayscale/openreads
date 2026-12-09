@@ -246,7 +246,8 @@ class Statistics extends StatelessWidget {
     // 完結 is only on one volume of a series
     final tags = topCounts(
       books,
-      (e) => tagsOf(e).where((t) => t != completedTag && t != wantTag),
+      (e) => tagsOf(e)
+          .where((t) => t != completedTag && t != wantTag && t != privateTag),
       // tags are opened by the exact name
       exact: true,
     );

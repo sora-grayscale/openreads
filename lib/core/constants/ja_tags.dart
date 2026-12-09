@@ -13,6 +13,9 @@ const completedTag = '完結';
 /// A manga, added when NDL Search says so
 const mangaTag = 'マンガ';
 
+/// A book never put on the reading card shared with friends
+const privateTag = '非公開';
+
 const _separator = '|||||';
 
 List<String> tagsOf(Book book) {

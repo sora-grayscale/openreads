@@ -10,6 +10,7 @@ import 'package:openreads/logic/cubit/current_book_cubit.dart';
 import 'package:openreads/main.dart';
 import 'package:openreads/model/book.dart';
 import 'package:openreads/ui/book_screen/book_screen.dart';
+import 'package:openreads/ui/wanted_screen/friend_recommendations_card.dart';
 import 'package:openreads/ui/wanted_screen/new_volumes_card.dart';
 
 /// The books with the tag ほしい, to buy. A bought book goes to 積読.
@@ -34,7 +35,8 @@ class WantedScreen extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final books = _wantedBooks(snapshot.data!);
+        final library = snapshot.data!;
+        final books = _wantedBooks(library);
 
         return ListView.builder(
           padding: EdgeInsets.fromLTRB(
@@ -44,10 +46,15 @@ class WantedScreen extends StatelessWidget {
             8,
             100,
           ),
-          // the new volumes first, then the books or a hint
-          itemCount: 1 + (books.isEmpty ? 1 : books.length),
+          // the new volumes and friends' picks first, then the books or
+          // a hint
+          itemCount: 2 + (books.isEmpty ? 1 : books.length),
           itemBuilder: (context, index) {
             if (index == 0) return const NewVolumesCard();
+            if (index == 1) {
+              return FriendRecommendationsCard(library: library);
+            }
+            index--;
             if (books.isEmpty) {
               return Padding(
                 padding: const EdgeInsets.all(32),

@@ -1,0 +1,322 @@
+import 'package:openreads/core/constants/enums/enums.dart';
+import 'package:openreads/core/constants/ja_tags.dart';
+import 'package:openreads/core/helpers/series_parser.dart';
+import 'package:openreads/model/book.dart';
+import 'package:openreads/model/ndl_search_result.dart';
+import 'package:openreads/model/reading_card.dart';
+
+/// The books put on my reading card besides the read ones and the ones
+/// being read
+class ShareScope {
+  const ShareScope({
+    this.toRead = false,
+    this.unfinished = false,
+    this.wanted = false,
+  });
+
+  /// 積読: for later and not wanted
+  final bool toRead;
+  final bool unfinished;
+
+  /// ほしい: for later and wanted
+  final bool wanted;
+
+  bool includes(Book book) {
+    if (book.deleted || hasTag(book, privateTag)) return false;
+    switch (book.status) {
+      case BookStatus.read:
+      case BookStatus.inProgress:
+        return true;
+      case BookStatus.unfinished:
+        return unfinished;
+      case BookStatus.forLater:
+        return hasTag(book, wantTag) ? wanted : toRead;
+    }
+  }
+}
+
+/// My reading card with the books in the scope
+ReadingCard buildCard(
+  Iterable<Book> books, {
+  required ShareScope scope,
+  required String id,
+  required String name,
+  required DateTime now,
+}) {
+  return ReadingCard(
+    fromId: id,
+    fromName: name,
+    updatedAt: now,
+    books: books.where(scope.includes).map(CardBook.fromBook).toList(),
+  );
+}
+
+/// Keys of a book to find the same book of a friend: the ISBN, and the
+/// title (the series for a volume) with the author, as two editions
+/// (e.g. 単行本 and 文庫) have different ISBNs. Books with a key in common
+/// are the same book.
+Set<String> matchKeys(Book book) => _keysCache[book] ??= _matchKeys(book);
+
+// lists are built again and again with the same books
+final _keysCache = Expando<Set<String>>();
+final _seriesCache = Expando<_Series>();
+
+class _Series {
+  const _Series(this.key);
+  final String? key;
+}
+
+Set<String> _matchKeys(Book book) {
+  final keys = <String>{};
+
+  final isbn = book.isbn?.trim();
+  if (isbn != null && isbn.isNotEmpty) {
+    keys.add(
+        'isbn:${normalizeISBN(isbn) ?? isbn.replaceAll(RegExp(r'[\s-]'), '')}');
+  }
+
+  if (book.author.trim().isNotEmpty) {
+    final series = book.seriesInfo;
+    final key = seriesKeyOf(series.baseTitle, book.author);
+    keys.add('ta:$key#${series.volume ?? ''}');
+  }
+  return keys;
+}
+
+/// The series of a volume, null for a book not in a series
+String? seriesOf(Book book) =>
+    (_seriesCache[book] ??= _Series(_seriesOf(book))).key;
+
+String? _seriesOf(Book book) {
+  final series = book.seriesInfo;
+  if (series.volume == null || book.author.trim().isEmpty) return null;
+  return seriesKeyOf(series.baseTitle, book.author);
+}
+
+/// Keys of all the books, to check if I have a book of a friend
+Set<String> libraryKeys(Iterable<Book> books) => {
+      for (final book in books)
+        if (!book.deleted) ...matchKeys(book),
+    };
+
+/// Series with a volume in the library
+Set<String> librarySeries(Iterable<Book> books) => {
+      for (final book in books)
+        if (!book.deleted) seriesOf(book),
+    }.whereType<String>().toSet();
+
+bool isInLibrary(
+  CardBook book,
+  Set<String> keys,
+  Set<String> series,
+) {
+  if (matchKeys(book.book).any(keys.contains)) return true;
+  final seriesKey = seriesOf(book.book);
+  return seriesKey != null && series.contains(seriesKey);
+}
+
+/// A friend with their latest card
+class FriendCard {
+  const FriendCard({required this.friendId, required this.card});
+
+  final String friendId;
+  final ReadingCard card;
+
+  String get name => card.fromName;
+}
+
+/// A book friends liked that I don't have
+class Recommendation {
+  Recommendation({required this.keys, required this.book, required this.from});
+
+  /// The keys of the book (or the series) for all the friends, e.g. to
+  /// hide it
+  final Set<String> keys;
+
+  /// The book to add, the first volume friends have for a series
+  CardBook book;
+
+  /// The friends who liked it
+  final List<String> from;
+
+  /// The highest rating, 0 for a favourite without a rating
+  int rating = 0;
+  DateTime? finishDate;
+
+  /// The series name for a series, the title for a book
+  String get title => isSeries
+      ? book.book.seriesInfo.baseTitle
+      : [book.title, book.subtitle]
+          .whereType<String>()
+          .where((e) => e.isNotEmpty)
+          .join(' ');
+
+  bool get isSeries => seriesOf(book.book) != null;
+}
+
+bool _liked(CardBook book) =>
+    !book.wanted &&
+    book.status != BookStatus.forLater &&
+    ((book.rating ?? 0) >= 40 || book.favourite);
+
+/// Books friends rated 4 or more, or marked as a favourite, that I don't
+/// have. A series is one recommendation, with the first volume friends
+/// have, and not shown if I have any volume of it.
+List<Recommendation> recommendationsFor(
+  Iterable<FriendCard> friends,
+  Iterable<Book> library, {
+  Set<String> hidden = const {},
+}) {
+  final keys = libraryKeys(library);
+  final series = librarySeries(library);
+  final byKey = <String, Recommendation>{};
+  final found = <Recommendation>[];
+
+  for (final friend in friends) {
+    final books = friend.card.books;
+    final firstVolumes = _firstVolumes(books);
+
+    for (final book in books.where(_liked)) {
+      if (isInLibrary(book, keys, series)) continue;
+
+      final seriesKey = seriesOf(book.book);
+      final bookKeys =
+          seriesKey != null ? {'series:$seriesKey'} : matchKeys(book.book);
+      if (bookKeys.isEmpty || bookKeys.any(hidden.contains)) continue;
+
+      final toAdd = seriesKey != null ? firstVolumes[seriesKey]! : book;
+      Recommendation? recommendation;
+      for (final key in bookKeys) {
+        recommendation ??= byKey[key];
+      }
+      if (recommendation == null) {
+        recommendation =
+            Recommendation(keys: {...bookKeys}, book: toAdd, from: []);
+        found.add(recommendation);
+      } else {
+        recommendation.keys.addAll(bookKeys);
+        final volume = toAdd.book.seriesInfo.volume;
+        final current = recommendation.book.book.seriesInfo.volume;
+        if (volume != null && current != null && volume < current) {
+          recommendation.book = toAdd;
+        }
+      }
+      for (final key in bookKeys) {
+        byKey[key] = recommendation;
+      }
+
+      if (!recommendation.from.contains(friend.name)) {
+        recommendation.from.add(friend.name);
+      }
+      final rating = book.rating ?? 0;
+      if (rating > recommendation.rating) recommendation.rating = rating;
+      final finished = book.finishDate;
+      if (finished != null &&
+          (recommendation.finishDate == null ||
+              finished.isAfter(recommendation.finishDate!))) {
+        recommendation.finishDate = finished;
+      }
+    }
+  }
+
+  return found
+    ..sort((a, b) {
+      final byFriends = b.from.length.compareTo(a.from.length);
+      if (byFriends != 0) return byFriends;
+      final byRating = b.rating.compareTo(a.rating);
+      if (byRating != 0) return byRating;
+      return (b.finishDate ?? DateTime(0))
+          .compareTo(a.finishDate ?? DateTime(0));
+    });
+}
+
+// the first volume of each series a friend has, but not a wanted one
+Map<String, CardBook> _firstVolumes(List<CardBook> books) {
+  final first = <String, CardBook>{};
+  for (final book in books) {
+    if (book.wanted) continue;
+    final key = seriesOf(book.book);
+    if (key == null) continue;
+    final current = first[key];
+    if (current == null ||
+        book.book.seriesInfo.volume! < current.book.seriesInfo.volume!) {
+      first[key] = book;
+    }
+  }
+  return first;
+}
+
+enum FriendEventKind { started, finished }
+
+/// A friend started or finished a book
+class FriendEvent {
+  const FriendEvent({
+    required this.friendId,
+    required this.name,
+    required this.book,
+    required this.kind,
+    required this.date,
+  });
+
+  final String friendId;
+  final String name;
+  final CardBook book;
+  final FriendEventKind kind;
+  final DateTime date;
+}
+
+/// What friends started or finished in the last [days] days, the latest
+/// first. It's from the dates on the cards, so it's right from the first
+/// card of a friend.
+List<FriendEvent> friendEvents(
+  Iterable<FriendCard> friends,
+  DateTime now, {
+  int days = 30,
+}) {
+  final today = DateTime(now.year, now.month, now.day);
+  final since = today.subtract(Duration(days: days));
+  bool recent(DateTime? date) =>
+      date != null && !date.isBefore(since) && !date.isAfter(today);
+
+  final events = <FriendEvent>[];
+  for (final friend in friends) {
+    for (final book in friend.card.books) {
+      if (book.status == BookStatus.read && recent(book.finishDate)) {
+        events.add(FriendEvent(
+          friendId: friend.friendId,
+          name: friend.name,
+          book: book,
+          kind: FriendEventKind.finished,
+          date: book.finishDate!,
+        ));
+      } else if (book.status == BookStatus.inProgress &&
+          recent(book.startDate)) {
+        events.add(FriendEvent(
+          friendId: friend.friendId,
+          name: friend.name,
+          book: book,
+          kind: FriendEventKind.started,
+          date: book.startDate!,
+        ));
+      }
+    }
+  }
+  return events..sort((a, b) => b.date.compareTo(a.date));
+}
+
+/// Books finished in the month of the card, as the card may be old
+int finishedInCardMonth(ReadingCard card) {
+  final date = card.updatedAt.toLocal();
+  return card.books.where((e) {
+    final finished = e.finishDate;
+    return e.status == BookStatus.read &&
+        finished != null &&
+        finished.year == date.year &&
+        finished.month == date.month;
+  }).length;
+}
+
+/// How many times I finished books, to tell how many since I last sent
+/// my card
+int finishedCount(Iterable<Book> books) => books.where((e) => !e.deleted).fold(
+    0, (sum, e) => sum + e.readings.where((r) => r.finishDate != null).length);

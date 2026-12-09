@@ -1,0 +1,242 @@
+import 'dart:io';
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:openreads/core/constants/enums/enums.dart';
+import 'package:openreads/core/constants/ja_tags.dart';
+import 'package:openreads/core/helpers/friends.dart';
+import 'package:openreads/core/helpers/helpers.dart';
+import 'package:openreads/generated/locale_keys.g.dart';
+import 'package:openreads/logic/cubit/default_book_status_cubit.dart';
+import 'package:openreads/logic/cubit/default_book_tags_cubit.dart';
+import 'package:openreads/logic/cubit/friends_cubit.dart';
+import 'package:openreads/main.dart';
+import 'package:openreads/model/book.dart';
+import 'package:openreads/model/reading_card.dart';
+import 'package:openreads/ui/friends_screen/share_card_dialog.dart';
+import 'package:saf_stream/saf_stream.dart';
+import 'package:saf_util/saf_util.dart';
+import 'package:share_plus/share_plus.dart';
+
+/// "12/5" for the date of a card or a reading
+String shortDate(DateTime date) =>
+    DateFormat.Md(Intl.getCurrentLocale()).format(date.toLocal());
+
+/// "★4.5" for a rating of 45
+String ratingText(int rating) {
+  final stars = rating / 10;
+  return '★${stars == stars.roundToDouble() ? stars.toInt() : stars}';
+}
+
+/// Asks what to share, then sends my reading card as a file with any app
+Future<void> shareMyCard(BuildContext context, {Rect? origin}) async {
+  final cubit = context.read<FriendsCubit>();
+  final books = await bookCubit.allBooks.first;
+  if (!context.mounted) return;
+
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (_) => ShareCardDialog(cubit: cubit, books: books),
+  );
+  if (confirmed != true) return;
+
+  final state = cubit.state;
+  final now = DateTime.now();
+  final card = buildCard(
+    books,
+    scope: state.scope,
+    id: state.myId,
+    name: state.myName,
+    now: now,
+  );
+
+  final name =
+      state.myName.replaceAll(RegExp(r'[^\p{L}\p{N}_-]', unicode: true), '_');
+  final fileName = 'openreads_${name}_${DateFormat('yyyyMMdd').format(now)}'
+      '.${ReadingCard.fileExtension}';
+  final bytes = card.encode();
+
+  try {
+    if (Platform.isLinux) {
+      // share_plus can't share files on Linux
+      final saved = await FilePicker.saveFile(fileName: fileName, bytes: bytes);
+      if (saved == null) return;
+    } else {
+      final path = '${appTempDirectory.path}/$fileName';
+      await File(path).writeAsBytes(bytes);
+      final result = await SharePlus.instance.share(ShareParams(
+        files: [XFile(path, mimeType: 'application/json')],
+        // iPad needs an anchor for the share popover
+        sharePositionOrigin: origin,
+      ));
+      if (result.status == ShareResultStatus.dismissed) return;
+    }
+    cubit.markShared(now, finishedCount(books));
+  } catch (_) {
+    errorSnackBar(LocaleKeys.internal_error.tr());
+  }
+}
+
+Future<List<int>?> _pickFile() async {
+  // a big file picked by mistake isn't read, cards are small
+  if (Platform.isAndroid) {
+    final picked = await SafUtil().pickFile();
+    if (picked == null) return null;
+    if (picked.length > maxCardBytes) throw CardFormatException();
+    // the length may be unknown (-1)
+    return await SafStream().readFileBytes(picked.uri, count: maxCardBytes + 1);
+  }
+  final picked = await FilePicker.pickFile();
+  if (picked == null) return null;
+  final length = await picked.length();
+  if (length != null && length > maxCardBytes) throw CardFormatException();
+  return await picked.readAsBytes();
+}
+
+/// Imports a friend's reading card after asking
+Future<void> importFriendCard(BuildContext context) async {
+  final cubit = context.read<FriendsCubit>();
+
+  ReadingCard card;
+  try {
+    final bytes = await _pickFile();
+    if (bytes == null) return;
+    card = ReadingCard.decode(bytes);
+  } on CardTooNewException {
+    errorSnackBar(LocaleKeys.card_too_new.tr());
+    return;
+  } catch (_) {
+    errorSnackBar(LocaleKeys.card_not_a_card.tr());
+    return;
+  }
+
+  if (card.fromId == cubit.state.myId) {
+    errorSnackBar(LocaleKeys.card_own.tr());
+    return;
+  }
+  // a card from the future would keep the real ones out
+  if (card.updatedAt.isAfter(DateTime.now().add(const Duration(days: 1)))) {
+    errorSnackBar(LocaleKeys.card_future.tr());
+    return;
+  }
+  final existing = cubit.state.friendWithCardId(card.fromId);
+  // the same card again if the file of it was lost
+  final lost = existing != null && cubit.state.cards[existing.friendId] == null;
+  if (existing != null &&
+      (lost
+          ? card.updatedAt.isBefore(existing.updatedAt)
+          : !card.updatedAt.isAfter(existing.updatedAt))) {
+    errorSnackBar(LocaleKeys.card_older.tr(args: [existing.name]));
+    return;
+  }
+  if (!context.mounted) return;
+
+  // a card with the id of a friend replaces theirs, the id can be copied
+  final replaces = existing == null
+      ? null
+      : existing.name == card.fromName
+          ? LocaleKeys.card_replaces.tr(args: [existing.name])
+          : LocaleKeys.card_replaces_renamed
+              .tr(args: [existing.name, card.fromName]);
+
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(LocaleKeys.import_card.tr()),
+      content: Text(
+        '${LocaleKeys.card_import_question.tr(args: [
+              card.fromName,
+              shortDate(card.updatedAt),
+              '${card.books.length}',
+            ])}${replaces != null ? '\n\n$replaces' : ''}'
+        '\n\n${LocaleKeys.card_import_note.tr()}',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(LocaleKeys.cancel.tr()),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(LocaleKeys.import.tr()),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return;
+
+  try {
+    await cubit.importCard(card);
+  } catch (_) {
+    errorSnackBar(LocaleKeys.card_import_failed.tr());
+    return;
+  }
+
+  snackbarKey.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(LocaleKeys.card_imported.tr(args: [card.fromName])),
+      // the page may be gone when the action is tapped
+      action: SnackBarAction(
+        label: LocaleKeys.send_back.tr(),
+        onPressed: () {
+          final context = navigatorKey.currentContext;
+          if (context != null) shareMyCard(context);
+        },
+      ),
+    ));
+}
+
+// books being added, not twice if tapped twice
+final _adding = <CardBook>{};
+
+/// Adds a book a friend has to my wanted books
+Future<void> addFriendBookToWanted(BuildContext context, CardBook book) async {
+  // kept after it's added, the list may not have changed yet
+  if (!_adding.add(book)) return;
+  try {
+    await _addToWanted(context, book);
+  } catch (_) {
+    _adding.remove(book);
+    errorSnackBar(LocaleKeys.internal_error.tr());
+  }
+}
+
+Future<void> _addToWanted(BuildContext context, CardBook book) async {
+  final defaultTags = context.read<DefaultBookTagsCubit>().state;
+  final format = context.read<DefaultBooksFormatCubit>().state;
+  final now = DateTime.now();
+  // checked on the card, it's put in the URL of the cover
+  final isbn = book.isbn;
+
+  final newBook = Book(
+    title: book.title,
+    subtitle: book.subtitle,
+    author: book.author,
+    isbn: isbn,
+    seriesName: book.seriesName,
+    seriesVolume: book.seriesVolume,
+    pages: book.pages,
+    status: BookStatus.forLater,
+    tags: newBookTags(defaultTags, isManga: book.manga, wanted: true),
+    bookFormat: format,
+    readings: [],
+    dateAdded: now,
+    dateModified: now,
+  );
+
+  final id = await bookCubit.addBook(newBook);
+  snackbarKey.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(LocaleKeys.added_to_wanted.tr())));
+
+  if (isbn != null) {
+    try {
+      await bookCubit.downloadCoverByISBN(newBook.copyWith(id: id));
+    } catch (_) {
+      // the book is there without a cover
+    }
+  }
+}
