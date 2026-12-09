@@ -367,5 +367,16 @@
     "align_authors_title": "Different authors",
     "align_authors": "Books of a series need the same author. Change the author of the selected books to \"{}\"?",
     "align": "Change",
-    "keep_authors": "Keep"
+    "keep_authors": "Keep",
+    "my_month_in_books": "My month in books",
+    "share_month_in_books": "Share the month",
+    "book_piles": "Book piles",
+    "pile_size": "{} books · about {} high",
+    "pile_forecast": "At the pace of the last 90 days, you'd read them all in about {}",
+    "pile_days": "{} days",
+    "pile_months": "{} months",
+    "pile_years": "{} years",
+    "reading_progress": "Progress",
+    "page_of": "p. {} / {}",
+    "at_last_page": "You're at the last page. Finish the book?"
 }

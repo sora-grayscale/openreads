@@ -75,4 +75,54 @@ void main() {
     expect(count.key, 1);
     expect(count.value, 3);
   });
+
+  test('BookPile', () {
+    final pile = BookPile([
+      Book(
+        title: 'a',
+        author: 'a',
+        status: BookStatus.forLater,
+        pages: 400,
+        readings: [],
+        dateAdded: DateTime(2026),
+        dateModified: DateTime(2026),
+      ),
+      _book('b'),
+    ]);
+    expect(pile.count, 2);
+    expect(pile.pages, 400);
+    // (400 + 200) * 0.05 mm + 2 covers
+    expect(pile.heightCm, closeTo(3.2, 0.001));
+  });
+
+  test('daysToRead', () {
+    final now = DateTime(2026, 12, 1);
+    final finished = [
+      for (var i = 0; i < 9; i++)
+        _book('f$i', finished: [now.subtract(Duration(days: i * 10))]),
+    ];
+    // 9 books in 90 days, 0.1 a day
+    expect(daysToRead([_book('x'), _book('y')], finished, now: now), 20);
+    expect(daysToRead([_book('x')], const [], now: now), null);
+    expect(daysToRead(const [], finished, now: now), null);
+  });
+
+  test('readingProgress', () {
+    Book book(int? pages, int? page) => Book(
+          title: 't',
+          author: 'a',
+          status: BookStatus.inProgress,
+          pages: pages,
+          currentPage: page,
+          readings: [],
+          dateAdded: DateTime(2026),
+          dateModified: DateTime(2026),
+        );
+
+    expect(readingProgress(book(200, 50)), 0.25);
+    expect(readingProgress(book(200, 300)), 1);
+    expect(readingProgress(book(null, 50)), null);
+    expect(readingProgress(book(200, null)), null);
+    expect(Book.fromJSON(book(200, 50).toJSON()).currentPage, 50);
+  });
 }

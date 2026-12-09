@@ -10,6 +10,7 @@ class YearSummaryImage extends StatelessWidget {
   const YearSummaryImage({
     super.key,
     required this.year,
+    this.month,
     required this.books,
     required this.coverFiles,
     required this.finishedBooks,
@@ -23,6 +24,9 @@ class YearSummaryImage extends StatelessWidget {
   });
 
   final int year;
+
+  // the summary of a month of the year
+  final int? month;
   final List<Book> books;
   final Map<Book, File> coverFiles;
   final int finishedBooks;
@@ -113,7 +117,7 @@ class YearSummaryImage extends StatelessWidget {
           ),
         ),
         Text(
-          '$year',
+          month != null ? '$year.${month.toString().padLeft(2, '0')}' : '$year',
           style: TextStyle(
             fontSize: 44,
             height: 1.1,

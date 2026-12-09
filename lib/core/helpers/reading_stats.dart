@@ -54,3 +54,67 @@ MapEntry<int, int> mangaCount(List<Book> books) {
   final manga = books.where((e) => hasTag(e, mangaTag)).length;
   return MapEntry(manga, books.length - manga);
 }
+
+/// Books as a pile, e.g. the books to read (積読)
+class BookPile {
+  BookPile(List<Book> books)
+      : count = books.length,
+        pages = books.fold(0, (sum, e) => sum + (e.pages ?? 0)),
+        heightCm = books.fold<double>(
+              0,
+              (sum, e) =>
+                  sum + (e.pages ?? _guessedPages) * _mmPerPage + _mmPerCover,
+            ) /
+            10;
+
+  final int count;
+
+  // of the books with pages
+  final int pages;
+
+  // a page is half a sheet of about 0.1 mm, and books without pages
+  // count as average books
+  final double heightCm;
+
+  static const _guessedPages = 200;
+  static const _mmPerPage = 0.05;
+  static const _mmPerCover = 1.0;
+}
+
+/// Days to read the books at the pace of the last 90 days,
+/// by pages if both have pages, else by books. Null without a pace.
+int? daysToRead(
+  List<Book> toRead,
+  List<Book> finished, {
+  required DateTime now,
+}) {
+  const days = 90;
+  final since = now.subtract(const Duration(days: days));
+
+  var finishedBooks = 0;
+  var finishedPages = 0;
+  for (final book in finished) {
+    for (final reading in book.readings) {
+      final date = reading.finishDate;
+      if (date == null || date.isBefore(since) || date.isAfter(now)) continue;
+      finishedBooks++;
+      finishedPages += book.pages ?? 0;
+    }
+  }
+  if (finishedBooks == 0 || toRead.isEmpty) return null;
+
+  final pagesToRead = toRead.fold<int>(0, (sum, e) => sum + (e.pages ?? 0));
+  final allHavePages = toRead.every((e) => (e.pages ?? 0) > 0);
+  if (allHavePages && finishedPages > 0) {
+    return (pagesToRead / (finishedPages / days)).ceil();
+  }
+  return (toRead.length / (finishedBooks / days)).ceil();
+}
+
+/// How much of the book is read, 0-1, null without pages or a page
+double? readingProgress(Book book) {
+  final pages = book.pages;
+  final page = book.currentPage;
+  if (pages == null || pages <= 0 || page == null) return null;
+  return (page / pages).clamp(0.0, 1.0).toDouble();
+}

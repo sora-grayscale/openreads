@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:openreads/core/constants/ja_tags.dart';
+import 'package:openreads/ui/book_screen/widgets/reading_progress_card.dart';
 import 'package:openreads/core/helpers/book_sorting.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
@@ -65,6 +66,26 @@ class BookScreen extends StatelessWidget {
     } else {
       return null;
     }
+  }
+
+  void _setCurrentPage(BuildContext context, Book book, int page) {
+    final updated = book.copyWith(currentPage: page);
+    bookCubit.updateBook(updated);
+    context.read<CurrentBookCubit>().setBook(updated);
+
+    if (page < (book.pages ?? 0)) return;
+
+    // the last page, finishing the book is asked as it also asks the rating
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      content: Text(LocaleKeys.at_last_page.tr()),
+      action: SnackBarAction(
+        label: LocaleKeys.finish_reading.tr(),
+        onPressed: () =>
+            _changeStatusAction(context, BookStatus.inProgress, updated),
+      ),
+    ));
   }
 
   Future<int?> _getQuickRating(BuildContext context) async {
@@ -178,6 +199,14 @@ class BookScreen extends StatelessWidget {
           child: _buildTitleDetail(state),
         ),
         _buildCard(context, _buildStatusDetail(state, context)),
+        if (state.status == BookStatus.inProgress && (state.pages ?? 0) > 0)
+          _buildCard(
+            context,
+            ReadingProgressCard(
+              book: state,
+              onChanged: (page) => _setCurrentPage(context, state, page),
+            ),
+          ),
         _buildCard(
           context,
           Column(

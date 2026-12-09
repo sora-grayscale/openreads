@@ -113,6 +113,7 @@ class CSVExport {
         ('publication_date'),
         ('series_name'),
         ('series_volume'),
+        ('current_page'),
       ];
 
       rows.add(firstRow);
@@ -170,6 +171,7 @@ class CSVExport {
         newRow.add(book.publicationDate ?? '');
         newRow.add(book.seriesName ?? '');
         newRow.add(book.seriesVolume?.toString() ?? '');
+        newRow.add(book.currentPage?.toString() ?? '');
 
         rows.add(newRow);
       }

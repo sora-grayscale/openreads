@@ -1,11 +1,14 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/helpers/reading_stats.dart';
+import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/cubit/display_cubit.dart';
 import 'package:openreads/main.dart';
 import 'package:openreads/model/book.dart';
 import 'package:openreads/ui/books_screen/widgets/widgets.dart';
+import 'package:openreads/ui/year_summary_screen/year_summary_screen.dart';
 
 /// The books finished in a month, e.g. from the chart of the statistics
 class FinishedBooksScreen extends StatelessWidget {
@@ -35,11 +38,56 @@ class FinishedBooksScreen extends StatelessWidget {
     return result..sort((a, b) => lastFinished(a).compareTo(lastFinished(b)));
   }
 
+  // an image of the month to share, like the one of the year
+  Future<void> _shareMonth(BuildContext context, int year) async {
+    final books = (await bookCubit.allBooks.first)
+        .where((e) => e.status == BookStatus.read)
+        .toList();
+
+    // one per reading finished in the month, as in the statistics
+    var finishedBooks = 0;
+    var finishedPages = 0;
+    for (final book in books) {
+      for (final reading in book.readings) {
+        final date = reading.finishDate;
+        if (date == null || date.year != year || date.month != month) {
+          continue;
+        }
+        finishedBooks++;
+        finishedPages += book.pages ?? 0;
+      }
+    }
+    if (!context.mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => YearSummaryScreen(
+          year: year,
+          month: month,
+          books: books,
+          finishedBooks: finishedBooks,
+          finishedPages: finishedPages,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final year = this.year;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(title, style: const TextStyle(fontSize: 18)),
+        actions: [
+          if (year != null)
+            IconButton(
+              tooltip: LocaleKeys.share_month_in_books.tr(),
+              icon: const Icon(Icons.ios_share),
+              onPressed: () => _shareMonth(context, year),
+            ),
+        ],
       ),
       body: StreamBuilder<List<Book>>(
         stream: bookCubit.allBooks,

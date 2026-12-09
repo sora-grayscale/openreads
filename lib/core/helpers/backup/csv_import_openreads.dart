@@ -126,6 +126,9 @@ class CSVImportOpenreads {
         seriesVolume: double.tryParse(
           _getOptionalField(i, csv, 'series_volume') ?? '',
         ),
+        currentPage: int.tryParse(
+          _getOptionalField(i, csv, 'current_page') ?? '',
+        ),
       );
     } catch (e) {
       BackupGeneral.showInfoSnackbar(e.toString());

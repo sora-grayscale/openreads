@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:openreads/core/helpers/reading_stats.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/helpers/helpers.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
@@ -108,6 +109,34 @@ class BookCardList extends StatelessWidget {
     }
 
     return const SizedBox();
+  }
+
+  // the page being read now
+  Widget _buildProgress(BuildContext context) {
+    final progress = readingProgress(book);
+    if (book.status != BookStatus.inProgress || progress == null) {
+      return const SizedBox();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: LinearProgressIndicator(
+              value: progress,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            LocaleKeys.page_of
+                .tr(args: ['${book.currentPage}', '${book.pages}']),
+            style: const TextStyle(fontSize: 12),
+          ),
+        ],
+      ),
+    );
   }
 
   Text _buildPagesAttribute() =>
@@ -348,6 +377,7 @@ class BookCardList extends StatelessWidget {
                   ),
                 )
               : const SizedBox(),
+          _buildProgress(context),
           const SizedBox(height: 5),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -23,6 +23,7 @@ class YearSummaryScreen extends StatefulWidget {
   const YearSummaryScreen({
     super.key,
     required this.year,
+    this.month,
     required this.books,
     required this.finishedBooks,
     required this.finishedPages,
@@ -31,6 +32,9 @@ class YearSummaryScreen extends StatefulWidget {
   });
 
   final int year;
+
+  // a month of the year, e.g. from the books finished that month
+  final int? month;
   final List<Book> books;
   final int finishedBooks;
   final int finishedPages;
@@ -143,7 +147,10 @@ class _YearSummaryScreenState extends State<YearSummaryScreen> {
       if (byteData == null) throw Exception('Could not encode the image');
 
       final bytes = byteData.buffer.asUint8List();
-      final fileName = 'openreads_${widget.year}.png';
+      final month = widget.month;
+      final fileName = month != null
+          ? 'openreads_${widget.year}_${month.toString().padLeft(2, '0')}.png'
+          : 'openreads_${widget.year}.png';
 
       if (Platform.isLinux) {
         // share_plus can't share files on Linux
@@ -291,6 +298,9 @@ class _YearSummaryScreenState extends State<YearSummaryScreen> {
       for (final reading in book.readings) {
         final finishDate = reading.finishDate;
         if (finishDate == null || finishDate.year != widget.year) continue;
+        if (widget.month != null && finishDate.month != widget.month) {
+          continue;
+        }
 
         _readings.add(MapEntry(book, finishDate));
       }
@@ -309,7 +319,10 @@ class _YearSummaryScreenState extends State<YearSummaryScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          LocaleKeys.share_year_in_books.tr(),
+          (widget.month != null
+                  ? LocaleKeys.share_month_in_books
+                  : LocaleKeys.share_year_in_books)
+              .tr(),
           style: const TextStyle(fontSize: 18),
         ),
       ),
@@ -371,11 +384,16 @@ class _YearSummaryScreenState extends State<YearSummaryScreen> {
                       : ui.TextDirection.ltr,
                   child: YearSummaryImage(
                     year: widget.year,
+                    month: widget.month,
                     books: books,
                     coverFiles: _coverFiles,
                     finishedBooks: widget.finishedBooks,
                     finishedPages: widget.finishedPages,
-                    title: _translate(LocaleKeys.my_year_in_books),
+                    title: _translate(
+                      widget.month != null
+                          ? LocaleKeys.my_month_in_books
+                          : LocaleKeys.my_year_in_books,
+                    ),
                     finishedBooksLabel: _translate(LocaleKeys.finished_books),
                     finishedPagesLabel: _translate(LocaleKeys.finished_pages),
                     colorScheme: _getImageColorScheme(),

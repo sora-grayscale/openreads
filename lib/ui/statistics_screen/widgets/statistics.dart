@@ -149,6 +149,7 @@ class Statistics extends StatelessWidget {
               children: [
                 _buildReadingGoal(context, state, null),
                 _buildAllBooksStat(context),
+                _buildBookPiles(context, state),
                 _buildFinishedBooksByMonth(context, state, null),
                 _buildFinishedPagesByMonth(context, state, null),
                 _buildNumberOfFinishedBooks(context, state, null),
@@ -360,6 +361,110 @@ class Statistics extends StatelessWidget {
 
         return card;
       },
+    );
+  }
+
+  // the books to read and the books read, as piles
+  Widget _buildBookPiles(BuildContext context, StatsLoaded state) {
+    // wanted books aren't owned yet
+    final toRead =
+        state.forLaterBooks.where((e) => !hasTag(e, wantTag)).toList();
+    final toReadPile = BookPile(toRead);
+    final readPile = BookPile(state.finishedBooks);
+    final days = daysToRead(toRead, state.finishedBooks, now: DateTime.now());
+
+    String height(double cm) => cm < 100
+        ? '${cm.round()}cm'
+        : '${(cm / 100).toStringAsFixed(cm < 1000 ? 1 : 0)}m';
+    String size(BookPile pile) =>
+        LocaleKeys.pile_size.tr(args: ['${pile.count}', height(pile.heightCm)]);
+    String duration(int days) => days < 60
+        ? LocaleKeys.pile_days.tr(args: ['$days'])
+        : days < 730
+            ? LocaleKeys.pile_months.tr(args: ['${(days / 30).round()}'])
+            : LocaleKeys.pile_years.tr(args: ['${(days / 365).round()}']);
+
+    final textTheme = Theme.of(context).textTheme;
+    return Card.filled(
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              LocaleKeys.book_piles.tr(),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildPile(
+                    context,
+                    LocaleKeys.books_for_later.tr(),
+                    size(toReadPile),
+                    toReadPile.heightCm,
+                    readPile.heightCm,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildPile(
+                    context,
+                    LocaleKeys.books_finished.tr(),
+                    size(readPile),
+                    readPile.heightCm,
+                    toReadPile.heightCm,
+                  ),
+                ),
+              ],
+            ),
+            if (days != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                LocaleKeys.pile_forecast.tr(args: [duration(days)]),
+                style: textTheme.bodyMedium,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  // a bar as high as the pile, next to the other pile
+  Widget _buildPile(
+    BuildContext context,
+    String title,
+    String size,
+    double heightCm,
+    double otherHeightCm,
+  ) {
+    const maxBar = 120.0;
+    final highest = heightCm > otherHeightCm ? heightCm : otherHeightCm;
+    final bar = highest > 0 ? maxBar * heightCm / highest : 0.0;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Column(
+      children: [
+        SizedBox(
+          height: maxBar,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              width: 36,
+              height: bar < 2 && heightCm > 0 ? 2 : bar,
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(size, textAlign: TextAlign.center),
+      ],
     );
   }
 

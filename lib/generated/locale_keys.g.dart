@@ -372,4 +372,15 @@ abstract class LocaleKeys {
   static const align_authors = 'align_authors';
   static const align = 'align';
   static const keep_authors = 'keep_authors';
+  static const my_month_in_books = 'my_month_in_books';
+  static const share_month_in_books = 'share_month_in_books';
+  static const book_piles = 'book_piles';
+  static const pile_size = 'pile_size';
+  static const pile_forecast = 'pile_forecast';
+  static const pile_days = 'pile_days';
+  static const pile_months = 'pile_months';
+  static const pile_years = 'pile_years';
+  static const reading_progress = 'reading_progress';
+  static const page_of = 'page_of';
+  static const at_last_page = 'at_last_page';
 }

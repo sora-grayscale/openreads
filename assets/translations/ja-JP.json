@@ -338,5 +338,18 @@
     "align_authors_title": "著者名がちがいます",
     "align_authors": "シリーズにまとめるには著者名がそろっている必要があります。選んだ本の著者名を「{}」にそろえますか？",
     "align": "そろえる",
-    "keep_authors": "そのまま"
+    "keep_authors": "そのまま",
+    "my_month_in_books": "ひと月の読書",
+    "share_month_in_books": "この月をふりかえる",
+    "my_year_in_books": "1年の読書",
+    "share_year_in_books": "1年をふりかえる",
+    "book_piles": "積読と読了の山",
+    "pile_size": "{}冊・高さ約{}",
+    "pile_forecast": "この90日のペースなら、積読は約{}で読み終わります",
+    "pile_days": "{}日",
+    "pile_months": "{}か月",
+    "pile_years": "{}年",
+    "reading_progress": "どこまで読んだか",
+    "page_of": "{} / {}ページ",
+    "at_last_page": "最後のページです。読了にしますか？"
 }

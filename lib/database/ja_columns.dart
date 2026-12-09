@@ -10,6 +10,7 @@ const jaBookColumns = {
   'publication_date': 'TEXT',
   'series_name': 'TEXT',
   'series_volume': 'REAL',
+  'current_page': 'INTEGER',
 };
 
 Future<void> addJaBookColumns(Database db) async {
