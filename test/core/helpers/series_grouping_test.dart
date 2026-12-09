@@ -49,6 +49,14 @@ void main() {
       expect(result, [three]);
       expect(groups.keys, [three.id]);
     });
+
+    test('not as a book without a volume', () {
+      final five = _book('鬼滅の刃 5', author: '吾峠呼世晴');
+      final fanbook = _book('ファンブック', author: '吾峠呼世晴')..seriesName = '鬼滅の刃';
+
+      final result = groupSeries([fanbook, five], {}, firstVolume: true);
+      expect(result, [five]);
+    });
   });
 
   group('groupByAuthor', () {

@@ -24,8 +24,13 @@ class SeriesGroup {
   // the cover of the newest volume is shown for the series
   Book get latest => books.last;
 
-  // the volume to read next, in a list of books not read yet
-  Book get first => books.first;
+  // the volume to read next, in a list of books not read yet. Books without
+  // a volume (e.g. named into the series by hand) come first by volume,
+  // but aren't the next volume.
+  Book get first => books.firstWhere(
+        (e) => e.seriesInfo.volume != null,
+        orElse: () => books.first,
+      );
 }
 
 // books without a volume, e.g. named by hand, in the order they were added

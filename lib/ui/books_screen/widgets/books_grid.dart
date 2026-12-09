@@ -77,7 +77,7 @@ class _BooksGridState extends State<BooksGrid>
     context.read<SelectedBooksCubit>().onBookPressed(widget.books[index].id!);
   }
 
-  // a series is shown as its newest volume, which opens the series
+  // a series is shown as one of its volumes, which opens the series
   bool _openSeries(int index, bool multiSelectMode) {
     final group = widget.seriesGroups?[widget.books[index].id];
     if (group == null) return false;

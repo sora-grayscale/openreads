@@ -758,7 +758,7 @@ class _BooksScreenState extends State<BooksScreen>
     return booksWithPublicationDate + booksWithoutPublicationDate;
   }
 
-  // a series is shown as its newest volume with the title of the series
+  // a series is shown as one of its volumes with the title of the series
   // and the number of books
   List<Book> _group(
     List<Book> sorted,
