@@ -363,4 +363,13 @@ abstract class LocaleKeys {
   static const moved_to_for_later = 'moved_to_for_later';
   static const undo = 'undo';
   static const no_wanted_books = 'no_wanted_books';
+  static const series_name = 'series_name';
+  static const series_volume = 'series_volume';
+  static const group_into_series = 'group_into_series';
+  static const rename_series = 'rename_series';
+  static const series_name_hint = 'series_name_hint';
+  static const align_authors_title = 'align_authors_title';
+  static const align_authors = 'align_authors';
+  static const align = 'align';
+  static const keep_authors = 'keep_authors';
 }

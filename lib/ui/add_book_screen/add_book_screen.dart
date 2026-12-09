@@ -9,6 +9,8 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 
 import 'package:openreads/core/constants/ja_tags.dart';
+import 'package:openreads/core/helpers/series_grouping.dart';
+import 'package:openreads/core/helpers/series_merge.dart';
 import 'package:openreads/core/constants/constants.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/helpers/cross_platform/alert_dialog.dart';
@@ -66,6 +68,12 @@ class _AddBookScreenState extends State<AddBookScreen> {
   final _authorCtrl = TextEditingController();
   final _pagesCtrl = TextEditingController();
   final _publisherCtrl = TextEditingController();
+  final _seriesNameCtrl = TextEditingController();
+  final _seriesVolumeCtrl = TextEditingController();
+
+  // the names of the series in the library
+  late final Stream<List<String>> _seriesNames =
+      bookCubit.allBooks.map(seriesNames);
   final _pubYearCtrl = TextEditingController();
   final _descriptionCtrl = TextEditingController();
   final _isbnCtrl = TextEditingController();
@@ -95,6 +103,10 @@ class _AddBookScreenState extends State<AddBookScreen> {
     _subtitleCtrl.text = book.subtitle ?? '';
     _authorCtrl.text = book.author;
     _publisherCtrl.text = book.publisher ?? '';
+    _seriesNameCtrl.text = book.seriesName ?? '';
+    final seriesVolume = book.seriesVolume;
+    _seriesVolumeCtrl.text =
+        seriesVolume != null ? formatVolume(seriesVolume) : '';
     _pubYearCtrl.text = (book.publicationYear ?? '').toString();
     _pagesCtrl.text = (book.pages ?? '').toString();
     _descriptionCtrl.text = book.description ?? '';
@@ -201,6 +213,58 @@ class _AddBookScreenState extends State<AddBookScreen> {
     // context.read<PbSyncBloc>().add(TriggerSyncEvent(booksToSync: [book]));
 
     Navigator.pop(context);
+  }
+
+  // the series set by hand, e.g. when the title is written differently
+  Widget _buildSeriesFields() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: StreamBuilder<List<String>>(
+                stream: _seriesNames,
+                builder: (context, snapshot) {
+                  return BookTextField(
+                    controller: _seriesNameCtrl,
+                    hint: LocaleKeys.series_name.tr(),
+                    icon: Icons.collections_bookmark_outlined,
+                    keyboardType: TextInputType.text,
+                    maxLength: 255,
+                    suggestions: snapshot.data,
+                    padding: const EdgeInsets.only(left: 10),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 110,
+              child: BookTextField(
+                controller: _seriesVolumeCtrl,
+                hint: LocaleKeys.series_volume.tr(),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                ],
+                maxLength: 6,
+                padding: const EdgeInsets.only(right: 10),
+              ),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+          child: Text(
+            LocaleKeys.series_name_hint.tr(),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      ],
+    );
   }
 
   // a book to read later that isn't owned yet, kept as a tag
@@ -486,6 +550,14 @@ class _AddBookScreenState extends State<AddBookScreen> {
       context.read<EditBookCubit>().setOLID(_olidCtrl.text);
     });
 
+    _seriesNameCtrl.addListener(() {
+      context.read<EditBookCubit>().setSeriesName(_seriesNameCtrl.text);
+    });
+
+    _seriesVolumeCtrl.addListener(() {
+      context.read<EditBookCubit>().setSeriesVolume(_seriesVolumeCtrl.text);
+    });
+
     _publisherCtrl.addListener(() {
       context.read<EditBookCubit>().setPublisher(_publisherCtrl.text);
     });
@@ -552,6 +624,8 @@ class _AddBookScreenState extends State<AddBookScreen> {
     _authorCtrl.dispose();
     _pagesCtrl.dispose();
     _publisherCtrl.dispose();
+    _seriesNameCtrl.dispose();
+    _seriesVolumeCtrl.dispose();
     _pubYearCtrl.dispose();
     _descriptionCtrl.dispose();
     _isbnCtrl.dispose();
@@ -637,6 +711,8 @@ class _AddBookScreenState extends State<AddBookScreen> {
                         suggestions: snapshot.data,
                       );
                     }),
+                const SizedBox(height: 10),
+                _buildSeriesFields(),
                 const Padding(
                   padding: EdgeInsets.all(10),
                   child: Divider(),

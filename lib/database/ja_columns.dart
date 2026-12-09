@@ -8,6 +8,8 @@ const jaBookColumns = {
   'author_reading': 'TEXT',
   'label': 'TEXT',
   'publication_date': 'TEXT',
+  'series_name': 'TEXT',
+  'series_volume': 'REAL',
 };
 
 Future<void> addJaBookColumns(Database db) async {

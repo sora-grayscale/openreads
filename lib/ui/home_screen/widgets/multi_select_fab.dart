@@ -8,6 +8,7 @@ import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
+import 'package:openreads/core/helpers/series_merge.dart';
 import 'package:openreads/core/themes/app_theme.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/cubit/selected_books_cubit.dart';
@@ -15,6 +16,7 @@ import 'package:openreads/main.dart';
 import 'package:openreads/model/book.dart';
 import 'package:openreads/ui/add_book_screen/widgets/book_text_field.dart';
 import 'package:openreads/ui/add_book_screen/widgets/book_type_dropdown.dart';
+import 'package:openreads/ui/series_screen/series_name_dialog.dart';
 
 class MultiSelectFAB extends StatelessWidget {
   MultiSelectFAB({super.key});
@@ -179,6 +181,67 @@ class MultiSelectFAB extends StatelessWidget {
     );
   }
 
+  // e.g. volumes whose titles were written differently
+  Future<void> _groupIntoSeries(
+    BuildContext context,
+    List<int> selectedIds,
+  ) async {
+    final library = await bookCubit.allBooks.first;
+    final ids = selectedIds.toSet();
+    final books = library.where((e) => ids.contains(e.id)).toList();
+    if (books.isEmpty || !context.mounted) return;
+
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => SeriesNameDialog(
+        title: LocaleKeys.group_into_series.tr(),
+        initialName: suggestedSeriesName(books),
+        suggestions: seriesNames(library),
+      ),
+    );
+    if (name == null || !context.mounted) return;
+
+    // the author is part of the series
+    String? author = authorToAlign(name, books, library);
+    if (author != null) {
+      final align = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(LocaleKeys.align_authors_title.tr()),
+          content: Text(LocaleKeys.align_authors.tr(args: [author!])),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(LocaleKeys.keep_authors.tr()),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(LocaleKeys.align.tr()),
+            ),
+          ],
+        ),
+      );
+      if (align == null || !context.mounted) return;
+      if (!align) author = null;
+    }
+
+    final grouped = groupedIntoSeries(
+      name,
+      books,
+      author: author,
+      now: DateTime.now(),
+    );
+    for (final book in grouped) {
+      await bookCubit.updateBook(book);
+    }
+    if (!context.mounted) return;
+
+    context.read<SelectedBooksCubit>().resetSelection();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LocaleKeys.update_successful_message.tr())),
+    );
+  }
+
   Future<void> _updateBooksAuthor(
     BuildContext context,
     List<int> selectedIds,
@@ -201,7 +264,10 @@ class MultiSelectFAB extends StatelessWidget {
       Book? book = await bookCubit.getBook(bookId);
 
       if (book == null) continue;
-      book = book.copyWith(author: author);
+      final changed = book.copyWith(author: author);
+      // the reading is of the old author
+      if (author != book.author) changed.authorReading = null;
+      book = changed;
       booksToSync.add(book);
 
       await bookCubit.updateBook(book);
@@ -437,6 +503,19 @@ class MultiSelectFAB extends StatelessWidget {
                         });
                   }
                 },
+              ),
+              SpeedDialChild(
+                child: FaIcon(
+                  FontAwesomeIcons.layerGroup,
+                  color: Theme.of(context).colorScheme.onSecondary,
+                  size: 18,
+                ),
+                backgroundColor: Theme.of(context).colorScheme.secondary,
+                labelBackgroundColor:
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
+                foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                label: LocaleKeys.group_into_series.tr(),
+                onTap: () => _groupIntoSeries(context, selectedList),
               ),
               SpeedDialChild(
                 child: FaIcon(

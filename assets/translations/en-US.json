@@ -358,5 +358,14 @@
     "mark_bought": "Bought",
     "moved_to_for_later": "Moved to For later",
     "undo": "Undo",
-    "no_wanted_books": "No wanted books yet. Add one with the + button, or turn on \"Wanted book\" when adding a book."
+    "no_wanted_books": "No wanted books yet. Add one with the + button, or turn on \"Wanted book\" when adding a book.",
+    "series_name": "Series",
+    "series_volume": "Volume",
+    "group_into_series": "Group into a series",
+    "rename_series": "Rename the series",
+    "series_name_hint": "Books with the same series name and author are grouped. The series of a title is used if empty.",
+    "align_authors_title": "Different authors",
+    "align_authors": "Books of a series need the same author. Change the author of the selected books to \"{}\"?",
+    "align": "Change",
+    "keep_authors": "Keep"
 }

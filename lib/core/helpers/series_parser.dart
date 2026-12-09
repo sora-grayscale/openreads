@@ -35,6 +35,30 @@ class SeriesInfo {
   final String? seriesKey;
 }
 
+/// The series of a book with the name and volume set by hand.
+/// The name takes the place of the title, so books named by hand are in
+/// the same series as the books with that title.
+SeriesInfo withManualSeries(
+  SeriesInfo parsed, {
+  required String author,
+  required String? name,
+  required double? volume,
+}) {
+  if (name == null && volume == null) return parsed;
+
+  final base = name ?? parsed.baseTitle;
+  return SeriesInfo(
+    baseTitle: base,
+    volume: volume ?? parsed.volume,
+    kind: volume != null ? VolumeKind.number : parsed.kind,
+    seriesKey: seriesKeyOf(base, author),
+  );
+}
+
+/// Books with the same key are volumes of the same series
+String seriesKeyOf(String baseTitle, String author) =>
+    '${_keyText(baseTitle)}\u0000${_keyText(firstAuthor(author))}';
+
 // books are made again from the database after every change,
 // so the same titles are parsed again and again
 final _cache = <String, SeriesInfo>{};
@@ -87,7 +111,7 @@ SeriesInfo _parse(String title, String? subtitle, String author) {
     baseTitle: base,
     volume: found.volume,
     kind: found.kind,
-    seriesKey: '${_keyText(base)}\u0000${_keyText(firstAuthor(author))}',
+    seriesKey: seriesKeyOf(base, author),
   );
 }
 

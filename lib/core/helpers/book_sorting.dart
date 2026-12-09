@@ -1,4 +1,5 @@
 import 'package:openreads/core/helpers/helpers.dart';
+import 'package:openreads/core/helpers/series_parser.dart';
 import 'package:openreads/model/book.dart';
 
 /// Katakana to hiragana, lowercase, without spaces, so "トキノニジ",
@@ -56,6 +57,20 @@ class TitleSortKey implements Comparable<TitleSortKey> {
   }
 }
 
+// the reading is of the title, which can be another one than the series
+// set by hand
+bool _readingIsOfSeries(Book book) {
+  if (book.seriesName == null) return true;
+
+  final parsed = parseSeriesInfo(
+    title: book.title,
+    subtitle: book.subtitle,
+    author: book.author,
+  );
+  return seriesKeyOf(parsed.baseTitle, book.author) ==
+      book.seriesInfo.seriesKey;
+}
+
 Map<Book, TitleSortKey> titleSortKeys(List<Book> books, bool ignoreArticles) {
   final groups = Map<Book, String>.identity();
   final normalized = <String, String>{};
@@ -70,7 +85,7 @@ Map<Book, TitleSortKey> titleSortKeys(List<Book> books, bool ignoreArticles) {
   final readings = <String, String>{};
   for (final book in books) {
     final reading = book.titleReading;
-    if (reading != null && reading.isNotEmpty) {
+    if (reading != null && reading.isNotEmpty && _readingIsOfSeries(book)) {
       readings.putIfAbsent(groups[book]!, () => reading);
     }
   }

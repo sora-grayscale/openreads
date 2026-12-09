@@ -329,5 +329,14 @@
     "mark_bought": "買った",
     "moved_to_for_later": "積読に移しました",
     "undo": "元に戻す",
-    "no_wanted_books": "欲しい本はまだありません。＋ボタンから登録するか、本を登録するときに「ほしい本」をオンにしてください。"
+    "no_wanted_books": "欲しい本はまだありません。＋ボタンから登録するか、本を登録するときに「ほしい本」をオンにしてください。",
+    "series_name": "シリーズ名",
+    "series_volume": "巻数",
+    "group_into_series": "シリーズにまとめる",
+    "rename_series": "シリーズ名を変更",
+    "series_name_hint": "シリーズ名と著者が同じ本がまとまります。空にすると書名から判定します。",
+    "align_authors_title": "著者名がちがいます",
+    "align_authors": "シリーズにまとめるには著者名がそろっている必要があります。選んだ本の著者名を「{}」にそろえますか？",
+    "align": "そろえる",
+    "keep_authors": "そのまま"
 }

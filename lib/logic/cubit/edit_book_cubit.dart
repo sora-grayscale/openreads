@@ -84,6 +84,18 @@ class EditBookCubit extends Cubit<Book> {
     emit(book);
   }
 
+  // the series set by hand, empty for the one found in the title
+  void setSeriesName(String name) {
+    emit(state.withSeries(name: name, volume: state.seriesVolume));
+  }
+
+  void setSeriesVolume(String volume) {
+    emit(state.withSeries(
+      name: state.seriesName,
+      volume: double.tryParse(volume.trim()),
+    ));
+  }
+
   void setPublisher(String publisher) {
     final book = state.copyWith();
     book.publisher = publisher.isNotEmpty ? publisher : null;

@@ -122,6 +122,10 @@ class CSVImportOpenreads {
         authorReading: _getOptionalField(i, csv, 'author_reading'),
         label: _getOptionalField(i, csv, 'label'),
         publicationDate: _getOptionalField(i, csv, 'publication_date'),
+        seriesName: _getOptionalField(i, csv, 'series_name'),
+        seriesVolume: double.tryParse(
+          _getOptionalField(i, csv, 'series_volume') ?? '',
+        ),
       );
     } catch (e) {
       BackupGeneral.showInfoSnackbar(e.toString());

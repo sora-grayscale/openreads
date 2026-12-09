@@ -111,6 +111,8 @@ class CSVExport {
         ('author_reading'),
         ('label'),
         ('publication_date'),
+        ('series_name'),
+        ('series_volume'),
       ];
 
       rows.add(firstRow);
@@ -166,6 +168,8 @@ class CSVExport {
         newRow.add(book.authorReading ?? '');
         newRow.add(book.label ?? '');
         newRow.add(book.publicationDate ?? '');
+        newRow.add(book.seriesName ?? '');
+        newRow.add(book.seriesVolume?.toString() ?? '');
 
         rows.add(newRow);
       }

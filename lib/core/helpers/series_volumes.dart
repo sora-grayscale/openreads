@@ -8,8 +8,7 @@ const maxVolumesAdded = 200;
 
 /// Numbered volumes of the series, made from the nearest volume
 /// with only the volume changed (no ISBN, cover or description).
-/// Volumes in the library and titles that don't parse back to the
-/// series are left out.
+/// Volumes in the library are left out.
 List<Book> volumesToAdd(
   List<Book> seriesBooks, {
   required int from,
@@ -41,10 +40,10 @@ List<Book> volumesToAdd(
       subtitle: null,
       author: template.author,
     );
-    if (info.seriesKey != template.seriesInfo.seriesKey ||
-        info.volume != volume) {
-      continue;
-    }
+    // e.g. a series named by hand, or a name ending in a number,
+    // is kept as set by hand
+    final parsesBack = info.seriesKey == template.seriesInfo.seriesKey &&
+        info.volume == volume;
 
     // e.g. マンガ is kept
     final tags = joinTags([
@@ -65,6 +64,8 @@ List<Book> volumesToAdd(
       titleReading: template.titleReading,
       authorReading: template.authorReading,
       label: template.label,
+      seriesName: parsesBack ? null : template.seriesInfo.baseTitle,
+      seriesVolume: parsesBack ? null : volume.toDouble(),
     ));
   }
 

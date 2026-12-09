@@ -12,6 +12,8 @@ import 'package:openreads/model/book.dart';
 import 'package:openreads/core/helpers/series_parser.dart';
 import 'package:openreads/ui/books_screen/widgets/widgets.dart';
 import 'package:openreads/ui/series_screen/add_volumes_dialog.dart';
+import 'package:openreads/ui/series_screen/series_name_dialog.dart';
+import 'package:openreads/core/helpers/series_merge.dart';
 
 /// All the volumes of a series, of any status, with what's been read
 /// and what's missing
@@ -34,6 +36,13 @@ class SeriesScreen extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
+        actions: [
+          IconButton(
+            tooltip: LocaleKeys.rename_series.tr(),
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () => _rename(context),
+          ),
+        ],
       ),
       body: StreamBuilder<List<Book>>(
         stream: bookCubit.allBooks,
@@ -116,6 +125,32 @@ class SeriesScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  // also to merge with another series, by giving it that name
+  Future<void> _rename(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final library = await bookCubit.allBooks.first;
+    final books =
+        library.where((e) => e.seriesInfo.seriesKey == seriesKey).toList();
+    if (books.isEmpty || !context.mounted) return;
+
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => SeriesNameDialog(
+        title: LocaleKeys.rename_series.tr(),
+        initialName: title,
+        suggestions: seriesNames(library),
+      ),
+    );
+    if (name == null || name == title) return;
+
+    final renamed = groupedIntoSeries(name, books, now: DateTime.now());
+    for (final book in renamed) {
+      await bookCubit.updateBook(book);
+    }
+    // the screen is of the old series key
+    navigator.pop();
   }
 
   Future<void> _addVolumes(BuildContext context, List<Book> books) async {

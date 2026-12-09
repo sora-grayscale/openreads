@@ -45,12 +45,29 @@ class Book {
   String? label;
   String? publicationDate;
 
+  // Openreads JA: the series and volume set by hand, preferred over the
+  // ones found in the title. Set them on a new copy only (see [withSeries]),
+  // [seriesInfo] doesn't change once it's read.
+  String? seriesName;
+  double? seriesVolume;
+
   // the series and volume found in the title, e.g. "One piece 巻1"
-  late final SeriesInfo seriesInfo = parseSeriesInfo(
-    title: title,
-    subtitle: subtitle,
+  late final SeriesInfo seriesInfo = withManualSeries(
+    parseSeriesInfo(title: title, subtitle: subtitle, author: author),
     author: author,
+    name: seriesName,
+    volume: seriesVolume,
   );
+
+  /// A copy of the book with the series set by hand, null for the one
+  /// found in the title
+  Book withSeries({required String? name, required double? volume}) {
+    final book = copyWith();
+    final trimmed = name?.trim();
+    book.seriesName = trimmed != null && trimmed.isNotEmpty ? trimmed : null;
+    book.seriesVolume = volume;
+    return book;
+  }
 
   Book({
     this.id,
@@ -81,6 +98,8 @@ class Book {
     this.authorReading,
     this.label,
     this.publicationDate,
+    this.seriesName,
+    this.seriesVolume,
   });
 
   factory Book.empty({
@@ -149,6 +168,9 @@ class Book {
       authorReading: json['author_reading'],
       label: json['label'],
       publicationDate: json['publication_date'],
+      seriesName: json['series_name'],
+      // an int in JSON backups
+      seriesVolume: (json['series_volume'] as num?)?.toDouble(),
     );
   }
 
@@ -181,6 +203,8 @@ class Book {
     String? authorReading,
     String? label,
     String? publicationDate,
+    String? seriesName,
+    double? seriesVolume,
   }) {
     return Book(
       id: this.id ?? id,
@@ -211,6 +235,8 @@ class Book {
       authorReading: authorReading ?? this.authorReading,
       label: label ?? this.label,
       publicationDate: publicationDate ?? this.publicationDate,
+      seriesName: seriesName ?? this.seriesName,
+      seriesVolume: seriesVolume ?? this.seriesVolume,
     );
   }
 
@@ -244,6 +270,8 @@ class Book {
       authorReading: authorReading,
       label: label,
       publicationDate: publicationDate,
+      seriesName: seriesName,
+      seriesVolume: seriesVolume,
     );
   }
 
@@ -341,6 +369,8 @@ class Book {
       'author_reading': authorReading,
       'label': label,
       'publication_date': publicationDate,
+      'series_name': seriesName,
+      'series_volume': seriesVolume,
     };
   }
 

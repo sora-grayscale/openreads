@@ -13,7 +13,9 @@ List<Book> findDuplicates(Book book, Iterable<Book> library) {
 
     if (isbn != null && _isbnKey(other.isbn) == isbn) return true;
 
+    // books named by hand can be in a series without a volume
     return seriesKey != null &&
+        volume != null &&
         other.seriesInfo.seriesKey == seriesKey &&
         other.seriesInfo.volume == volume;
   }).toList();

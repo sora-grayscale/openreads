@@ -12,14 +12,28 @@ class SeriesGroup {
   final String key;
   final List<Book> books;
 
-  String get title => books.last.seriesInfo.baseTitle;
+  // the name set by hand, as the titles can be written differently
+  String get title {
+    for (final book in books.reversed) {
+      final name = book.seriesName;
+      if (name != null) return name;
+    }
+    return books.last.seriesInfo.baseTitle;
+  }
 
   // the cover of the newest volume is shown for the series
   Book get latest => books.last;
 }
 
-int _byVolume(Book a, Book b) =>
-    (a.seriesInfo.volume ?? 0).compareTo(b.seriesInfo.volume ?? 0);
+// books without a volume, e.g. named by hand, in the order they were added
+int _byVolume(Book a, Book b) {
+  final byVolume =
+      (a.seriesInfo.volume ?? 0).compareTo(b.seriesInfo.volume ?? 0);
+  if (byVolume != 0) return byVolume;
+
+  final byDate = a.dateAdded.compareTo(b.dateAdded);
+  return byDate != 0 ? byDate : (a.id ?? 0).compareTo(b.id ?? 0);
+}
 
 /// Series of two or more books, by series key
 Map<String, SeriesGroup> findSeries(Iterable<Book> books) {
