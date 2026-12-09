@@ -7,7 +7,7 @@ import 'package:openreads/model/ndl_search_result.dart';
 /// A series whose next volume can be looked for
 class SeriesToCheck {
   SeriesToCheck({
-    required this.seriesKey,
+    required this.seriesKeys,
     required this.title,
     required this.author,
     required this.latestVolume,
@@ -15,7 +15,11 @@ class SeriesToCheck {
     this.from,
   });
 
-  final String seriesKey;
+  // the key of the series, and the keys of the titles of its books,
+  // which differ for a series named by hand
+  final Set<String> seriesKeys;
+
+  // the title as in the books, to search for
   final String title;
 
   // the first author, as NDL Search finds books by one name
@@ -25,7 +29,7 @@ class SeriesToCheck {
   // wanted volumes too, they don't need to be found
   final Set<double> volumesInLibrary;
 
-  // the release month of the latest volume, e.g. "2024-10"
+  // the year of the newest volume with a release date, e.g. "2024"
   final String? from;
 }
 
@@ -47,22 +51,42 @@ List<SeriesToCheck> seriesToCheck(Iterable<Book> library) {
 
     owned.sort((a, b) => a.seriesInfo.volume!.compareTo(b.seriesInfo.volume!));
     final latest = owned.last;
-    final date = latest.publicationDate;
+
+    // the titles of the books, not a series name set by hand
+    final parsed = [
+      for (final book in group.books)
+        parseSeriesInfo(
+          title: book.title,
+          subtitle: book.subtitle,
+          author: book.author,
+        ),
+    ];
+    final latestParsed = parseSeriesInfo(
+      title: latest.title,
+      subtitle: latest.subtitle,
+      author: latest.author,
+    );
 
     result.add(MapEntry(
       group.books
           .map((e) => e.dateAdded)
           .reduce((a, b) => a.isAfter(b) ? a : b),
       SeriesToCheck(
-        seriesKey: group.key,
-        title: group.title,
+        seriesKeys: {
+          group.key,
+          for (final info in parsed)
+            if (info.seriesKey != null) info.seriesKey!,
+        },
+        title: latestParsed.seriesKey != null
+            ? latestParsed.baseTitle
+            : group.title,
         author: firstAuthor(latest.author),
         latestVolume: latest.seriesInfo.volume!,
         volumesInLibrary: group.books
             .map((e) => e.seriesInfo.volume)
             .whereType<double>()
             .toSet(),
-        from: date != null && date.length >= 7 ? date.substring(0, 7) : date,
+        from: _newestYear(owned),
       ),
     ));
   }
@@ -71,23 +95,55 @@ List<SeriesToCheck> seriesToCheck(Iterable<Book> library) {
   return result.map((e) => e.value).toList();
 }
 
+// a year only, which NDL Search takes for sure, and books released in the
+// year of the newest volume with a date are all found
+String? _newestYear(List<Book> books) {
+  String? newest;
+  for (final book in books) {
+    final date = book.publicationDate;
+    if (date == null || !RegExp(r'^\d{4}').hasMatch(date)) continue;
+    final year = date.substring(0, 4);
+    if (newest == null || year.compareTo(newest) > 0) newest = year;
+  }
+  return newest;
+}
+
 /// The first volume after the latest one in the library that isn't in it,
-/// from the books found
+/// from the books found, preferring one with an ISBN
 NDLSearchResult? findNextVolume(
   SeriesToCheck series,
   List<NDLSearchResult> found,
 ) {
+  // books without an author are matched by the title
+  final titleKeys = series.seriesKeys.map(_titlePart).toSet();
+
   NDLSearchResult? next;
   double? nextVolume;
 
   for (final result in found) {
-    final info = parseSeriesInfo(
-      title: result.title,
-      subtitle: result.subtitle,
-      author: result.authors.join(', '),
-    );
-    final volume = info.volume;
-    if (info.seriesKey != series.seriesKey ||
+    // any of the authors, as the order of authors (e.g. 原作, 作画) differs
+    final authors = result.authors.isNotEmpty ? result.authors : [''];
+    SeriesInfo? info;
+    for (final author in authors) {
+      final candidate = parseSeriesInfo(
+        title: result.title,
+        subtitle: result.subtitle,
+        author: author,
+      );
+      final key = candidate.seriesKey;
+      if (key == null) continue;
+
+      final matches = result.authors.isEmpty
+          ? titleKeys.contains(_titlePart(key))
+          : series.seriesKeys.contains(key);
+      if (matches) {
+        info = candidate;
+        break;
+      }
+    }
+
+    final volume = info?.volume;
+    if (info == null ||
         info.kind != VolumeKind.number ||
         volume == null ||
         volume <= series.latestVolume ||
@@ -95,7 +151,10 @@ NDLSearchResult? findNextVolume(
       continue;
     }
 
-    if (nextVolume == null || volume < nextVolume) {
+    final isSmaller = nextVolume == null || volume < nextVolume;
+    final hasISBNInstead =
+        volume == nextVolume && next?.isbn == null && result.isbn != null;
+    if (isSmaller || hasISBNInstead) {
       next = result;
       nextVolume = volume;
     }
@@ -103,3 +162,5 @@ NDLSearchResult? findNextVolume(
 
   return next;
 }
+
+String _titlePart(String seriesKey) => seriesKey.split('\u0000').first;

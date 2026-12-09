@@ -3,97 +3,51 @@ import 'package:flutter/material.dart';
 import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/helpers/new_volumes.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
+import 'package:openreads/logic/ja/new_volumes_checker.dart';
 import 'package:openreads/main.dart';
 import 'package:openreads/model/ndl_search_result.dart';
-import 'package:openreads/resources/ndl_search_service.dart';
 import 'package:openreads/ui/search_ol_screen/search_ol_screen.dart';
 
 /// Looks for the next volumes of the series that aren't complete
-class NewVolumesCard extends StatefulWidget {
+class NewVolumesCard extends StatelessWidget {
   const NewVolumesCard({super.key});
 
-  @override
-  State<NewVolumesCard> createState() => _NewVolumesCardState();
-}
+  NewVolumesChecker get _checker => NewVolumesChecker.instance;
 
-class _NewVolumesCardState extends State<NewVolumesCard>
-    with AutomaticKeepAliveClientMixin {
-  // the check goes on while the list is scrolled
-  @override
-  bool get wantKeepAlive => true;
-
-  // NDL Search can take long for each series
-  static const _maxSeries = 30;
-
-  bool _checking = false;
-  bool _checked = false;
-  bool _failed = false;
-  int _done = 0;
-  int _total = 0;
-  final _found = <MapEntry<SeriesToCheck, NDLSearchResult>>[];
-
-  Future<void> _check() async {
-    final series =
-        seriesToCheck(await bookCubit.allBooks.first).take(_maxSeries).toList();
-    if (!mounted) return;
-
-    setState(() {
-      _checking = true;
-      _checked = false;
-      _failed = false;
-      _done = 0;
-      _total = series.length;
-      _found.clear();
-    });
-
-    final service = NDLSearchService();
-    for (final item in series) {
-      // one request at a time, NDL Search limits simultaneous requests
-      final results = await service.searchSince(
-        title: item.title,
-        creator: item.author,
-        from: item.from,
-      );
-      if (!mounted) return;
-
-      if (results == null) {
-        setState(() => _failed = true);
-        break;
-      }
-
-      final next = findNextVolume(item, results);
-      setState(() {
-        _done++;
-        if (next != null) _found.add(MapEntry(item, next));
-      });
-    }
-
-    if (mounted) {
-      setState(() {
-        _checking = false;
-        _checked = true;
-      });
-    }
-  }
-
-  void _addToWanted(MapEntry<SeriesToCheck, NDLSearchResult> entry) {
-    setState(() => _found.remove(entry));
-
-    Navigator.push(
+  Future<void> _addToWanted(
+    BuildContext context,
+    MapEntry<SeriesToCheck, NDLSearchResult> entry,
+  ) async {
+    final isbn = entry.value.isbn!;
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => SearchOLScreen(
           status: BookStatus.forLater,
-          isbn: entry.value.isbn,
+          isbn: isbn,
           wanted: true,
         ),
       ),
     );
+
+    // kept if the book wasn't added
+    final key = normalizeISBN(isbn) ?? isbn;
+    final library = await bookCubit.allBooks.first;
+    if (library.any((e) => e.isbn != null && e.isbn == key)) {
+      _checker.remove(entry);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
+    return AnimatedBuilder(
+      animation: _checker,
+      builder: (context, _) => _buildCard(context),
+    );
+  }
+
+  Widget _buildCard(BuildContext context) {
+    final checker = _checker;
     final textTheme = Theme.of(context).textTheme;
 
     return Card.filled(
@@ -106,38 +60,42 @@ class _NewVolumesCardState extends State<NewVolumesCard>
               children: [
                 Expanded(
                   child: Text(
-                    _checking
-                        ? LocaleKeys.checking_new_volumes
-                            .tr(args: ['$_done', '$_total'])
+                    checker.checking
+                        ? LocaleKeys.checking_new_volumes.tr(
+                            args: ['${checker.done}', '${checker.total}'],
+                          )
                         : LocaleKeys.new_volumes_hint.tr(),
                     style: textTheme.bodySmall,
                   ),
                 ),
                 const SizedBox(width: 8),
                 FilledButton.tonal(
-                  onPressed: _checking ? null : _check,
+                  onPressed: checker.checking
+                      ? null
+                      : () => checker.check(bookCubit.allBooks.first),
                   child: Text(LocaleKeys.check_new_volumes.tr()),
                 ),
               ],
             ),
-            if (_checking) ...[
+            if (checker.checking) ...[
               const SizedBox(height: 8),
               LinearProgressIndicator(
-                value: _total > 0 ? _done / _total : null,
+                value: checker.total > 0 ? checker.done / checker.total : null,
               ),
             ],
-            if (_failed) ...[
+            if (checker.failed) ...[
               const SizedBox(height: 8),
               Text(LocaleKeys.new_volumes_failed.tr()),
             ],
-            if (_found.isNotEmpty) ...[
+            if (checker.found.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
                 LocaleKeys.new_volumes_found.tr(),
                 style: textTheme.titleSmall,
               ),
-              for (final entry in _found) _buildFound(entry),
-            ] else if (_checked && !_failed) ...[
+              for (final entry in checker.found)
+                _buildFound(context, entry, checker.checking),
+            ] else if (checker.checked && !checker.failed) ...[
               const SizedBox(height: 8),
               Text(LocaleKeys.no_new_volumes.tr()),
             ],
@@ -147,7 +105,11 @@ class _NewVolumesCardState extends State<NewVolumesCard>
     );
   }
 
-  Widget _buildFound(MapEntry<SeriesToCheck, NDLSearchResult> entry) {
+  Widget _buildFound(
+    BuildContext context,
+    MapEntry<SeriesToCheck, NDLSearchResult> entry,
+    bool checking,
+  ) {
     final result = entry.value;
     final title = [result.title, result.subtitle]
         .whereType<String>()
@@ -168,7 +130,9 @@ class _NewVolumesCardState extends State<NewVolumesCard>
         ),
         if (result.isbn != null)
           TextButton(
-            onPressed: () => _addToWanted(entry),
+            // adding looks the book up in NDL Search, which would run
+            // alongside the check
+            onPressed: checking ? null : () => _addToWanted(context, entry),
             child: Text(LocaleKeys.add_to_wanted.tr()),
           ),
       ],

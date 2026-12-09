@@ -15,10 +15,17 @@ Book _book(String title, {String? tags, String? date, int day = 1}) => Book(
       dateModified: DateTime(2026),
     );
 
-NDLSearchResult _found(String title, String? subtitle) => NDLSearchResult(
+NDLSearchResult _found(
+  String title,
+  String? subtitle, {
+  List<String> authors = const ['吾峠呼世晴'],
+  String? isbn,
+}) =>
+    NDLSearchResult(
       title: title,
       subtitle: subtitle,
-      authors: ['吾峠呼世晴'],
+      authors: authors,
+      isbn: isbn,
     );
 
 void main() {
@@ -39,7 +46,7 @@ void main() {
     expect(series.single.author, '吾峠呼世晴');
     expect(series.single.latestVolume, 2);
     expect(series.single.volumesInLibrary, {1, 2, 3});
-    expect(series.single.from, '2016-08');
+    expect(series.single.from, '2016');
   });
 
   test('findNextVolume', () {
@@ -59,5 +66,48 @@ void main() {
     expect(next?.subtitle, '巻4');
 
     expect(findNextVolume(series, [_found('鬼滅の刃', '巻2')]), null);
+  });
+
+  test('findNextVolume matches other authors and series named by hand', () {
+    final series = seriesToCheck([
+      Book(
+        title: '葬送のフリーレン 1',
+        author: '山田鐘人',
+        status: BookStatus.read,
+        seriesName: 'フリーレン',
+        readings: [],
+        dateAdded: DateTime(2026),
+        dateModified: DateTime(2026),
+      ),
+      Book(
+        title: '葬送のフリーレン 2',
+        author: '山田鐘人',
+        status: BookStatus.read,
+        seriesName: 'フリーレン',
+        readings: [],
+        dateAdded: DateTime(2026),
+        dateModified: DateTime(2026),
+      ),
+    ]).single;
+    expect(series.title, '葬送のフリーレン');
+
+    final next = findNextVolume(series, [
+      _found('葬送のフリーレン', '巻3', authors: ['アベツカサ', '山田鐘人']),
+    ]);
+    expect(next?.subtitle, '巻3');
+    // without authors, by the title
+    expect(
+      findNextVolume(series, [_found('葬送のフリーレン', '巻3', authors: [])]),
+      isNotNull,
+    );
+  });
+
+  test('findNextVolume prefers a volume with an ISBN', () {
+    final series = seriesToCheck([_book('鬼滅の刃 1'), _book('鬼滅の刃 2')]).single;
+    final next = findNextVolume(series, [
+      _found('鬼滅の刃', '巻3'),
+      _found('鬼滅の刃', '巻3', isbn: '9784088807232'),
+    ]);
+    expect(next?.isbn, '9784088807232');
   });
 }

@@ -136,20 +136,47 @@ class NDLSearchService {
     required String creator,
     String? from,
     int count = 100,
+    int maxPages = 2,
+  }) async {
+    final items = <NDLSearchResult>[];
+    for (var page = 0; page < maxPages; page++) {
+      // one request at a time, NDL Search limits simultaneous requests
+      final result = await _searchSincePage(
+        title: title,
+        creator: creator,
+        from: from,
+        count: count,
+        index: page * count + 1,
+      );
+      if (result == null) return page == 0 ? null : items;
+
+      items.addAll(result.items);
+      // sorted by title, so a long series can be on the next page
+      if (result.totalResults <= (page + 1) * count) break;
+    }
+    return items;
+  }
+
+  Future<NDLSearchPage?> _searchSincePage({
+    required String title,
+    required String creator,
+    required String? from,
+    required int count,
+    required int index,
   }) async {
     final uri = Uri.parse(
       '$baseUrl/api/opensearch?title=${Uri.encodeQueryComponent(title)}'
       '&creator=${Uri.encodeQueryComponent(creator)}'
       '${from != null ? '&from=${Uri.encodeQueryComponent(from)}' : ''}'
       '&dpid=${Uri.encodeComponent(_dataProviders)}&mediatype=books'
-      '&cnt=$count',
+      '&cnt=$count&idx=$index',
     );
 
     try {
       final response = await _getWithRetry(uri, searchTimeout);
       if (response.statusCode != 200) return null;
 
-      return ndlSearchPageFromXml(utf8.decode(response.bodyBytes)).items;
+      return ndlSearchPageFromXml(utf8.decode(response.bodyBytes));
     } catch (e) {
       return null;
     }

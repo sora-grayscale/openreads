@@ -783,6 +783,8 @@ class _BooksScreenState extends State<BooksScreen>
             title: group.title,
             subtitle: LocaleKeys.series_books_count
                 .tr(args: ['${group.books.length}']),
+            // shown pinned if a volume is
+            pinned: group.books.any((e) => e.pinned),
           );
         }).toList();
     }
