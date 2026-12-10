@@ -63,7 +63,7 @@ class _BookReadingTimeField extends State<BookReadingTimeField> {
                     borderRadius: BorderRadius.circular(cornerRadius),
                     color: Theme.of(context)
                         .colorScheme
-                        .surfaceVariant
+                        .surfaceContainerHighest
                         .withOpacity(0.5),
                   ),
                   child: Padding(

@@ -84,7 +84,7 @@ class BookCardListCompact extends StatelessWidget {
                       child: FaIcon(
                         FontAwesomeIcons.solidHeart,
                         size: 14,
-                        color: Theme.of(context).colorScheme.primaryContainer,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     )
                   : const SizedBox(),
@@ -164,7 +164,7 @@ class BookCardListCompact extends StatelessWidget {
                 ? FontAwesomeIcons.tabletScreenButton
                 : FontAwesomeIcons.bookOpen,
         size: 14,
-        color: Theme.of(context).colorScheme.primaryContainer,
+        color: Theme.of(context).colorScheme.primary,
       );
     });
   }
@@ -226,7 +226,7 @@ class BookCardListCompact extends StatelessWidget {
             itemPadding: const EdgeInsets.only(right: 3),
             itemBuilder: (context, _) => FaIcon(
               FontAwesomeIcons.solidStar,
-              color: Theme.of(context).colorScheme.primaryContainer,
+              color: Theme.of(context).colorScheme.primary,
             ),
             onRatingUpdate: (_) {},
           );
@@ -239,7 +239,7 @@ class BookCardListCompact extends StatelessWidget {
               const SizedBox(width: 5),
               FaIcon(
                 FontAwesomeIcons.solidStar,
-                color: Theme.of(context).colorScheme.primaryContainer,
+                color: Theme.of(context).colorScheme.primary,
                 size: 14,
               ),
             ],

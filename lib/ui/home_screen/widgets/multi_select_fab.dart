@@ -382,7 +382,7 @@ class MultiSelectFAB extends StatelessWidget {
                 ),
                 backgroundColor: Theme.of(context).colorScheme.secondary,
                 labelBackgroundColor:
-                    Theme.of(context).colorScheme.surfaceVariant,
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
                 foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
                 label: LocaleKeys.change_book_format.tr(),
                 onTap: () {
@@ -420,7 +420,7 @@ class MultiSelectFAB extends StatelessWidget {
                 ),
                 backgroundColor: Theme.of(context).colorScheme.secondary,
                 labelBackgroundColor:
-                    Theme.of(context).colorScheme.surfaceVariant,
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
                 foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
                 label: LocaleKeys.change_books_publisher.tr(),
                 onTap: () {
@@ -458,7 +458,7 @@ class MultiSelectFAB extends StatelessWidget {
                 ),
                 backgroundColor: Theme.of(context).colorScheme.secondary,
                 labelBackgroundColor:
-                    Theme.of(context).colorScheme.surfaceVariant,
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
                 foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
                 label: LocaleKeys.change_books_author.tr(),
                 onTap: () {
@@ -509,7 +509,7 @@ class MultiSelectFAB extends StatelessWidget {
                 ),
                 backgroundColor: Theme.of(context).colorScheme.tertiary,
                 labelBackgroundColor:
-                    Theme.of(context).colorScheme.surfaceVariant,
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
                 foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
                 label: LocaleKeys.delete_books.tr(),
                 onTap: () => _showDeleteBooksDialog(context, selectedList),

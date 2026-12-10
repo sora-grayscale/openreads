@@ -38,7 +38,6 @@ class _BooksScreenState extends State<BooksScreen>
       .map((books) => books.where((e) => !hasTag(e, wantTag)).toList());
 
   late TabController _tabController;
-  late ScrollController _chipScrollController;
 
   List<Book> _sortReadList({
     required SortState state,
@@ -797,9 +796,9 @@ class _BooksScreenState extends State<BooksScreen>
         state.type == DisplayType.detailedGrid;
   }
 
+  // the target index is set at once, a tap on the FAB right after a tab
+  // adds to that list
   void _onTabChanged() {
-    if (_tabController.indexIsChanging) return;
-
     context.read<BooksTabIndexCubit>().setTabIndex(_tabController.index);
   }
 
@@ -810,9 +809,13 @@ class _BooksScreenState extends State<BooksScreen>
   void initState() {
     super.initState();
 
-    _tabController = TabController(length: 4, vsync: this);
+    // the page is built again when coming back, at the tab of before
+    _tabController = TabController(
+      length: 4,
+      vsync: this,
+      initialIndex: context.read<BooksTabIndexCubit>().state.clamp(0, 3),
+    );
     _tabController.addListener(_onTabChanged);
-    _chipScrollController = ScrollController();
   }
 
   @override
@@ -825,15 +828,14 @@ class _BooksScreenState extends State<BooksScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(height: MediaQuery.of(context).padding.top),
-            SingleChildScrollView(
-              controller: _chipScrollController,
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: _buildTabChips(context, bookListsOrder),
-              ),
+            // tabs, as they switch the list; chips are for filters
+            TabBar(
+              controller: _tabController,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              tabs: _buildTabChips(context, bookListsOrder),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Expanded(
               child: TabBarView(
                 controller: _tabController,
@@ -987,47 +989,20 @@ class _BooksScreenState extends State<BooksScreen>
     BuildContext context,
     List<BookStatus> bookListsOrder,
   ) {
-    List<Widget> tabChips = [];
-    int index = 0;
-
-    for (var status in bookListsOrder) {
+    String title(BookStatus status) {
       switch (status) {
         case BookStatus.read:
-          tabChips.add(BooksTabChip(
-            index: index,
-            tabController: _tabController,
-            title: LocaleKeys.books_finished.tr(),
-          ));
-          break;
+          return LocaleKeys.books_finished.tr();
         case BookStatus.inProgress:
-          tabChips.add(BooksTabChip(
-            index: index,
-            tabController: _tabController,
-            title: LocaleKeys.books_in_progress.tr(),
-          ));
-          break;
+          return LocaleKeys.books_in_progress.tr();
         case BookStatus.forLater:
-          tabChips.add(BooksTabChip(
-            index: index,
-            tabController: _tabController,
-            title: LocaleKeys.books_for_later.tr(),
-          ));
-          break;
+          return LocaleKeys.books_for_later.tr();
         case BookStatus.unfinished:
-          tabChips.add(BooksTabChip(
-            index: index,
-            tabController: _tabController,
-            title: LocaleKeys.books_unfinished.tr(),
-          ));
-          break;
+          return LocaleKeys.books_unfinished.tr();
       }
-
-      index++;
     }
 
-    tabChips.add(const SizedBox(width: 10));
-
-    return tabChips;
+    return [for (final status in bookListsOrder) Tab(text: title(status))];
   }
 
   List<Widget> _buildTabs(

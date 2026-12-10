@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:openreads/generated/locale_keys.g.dart';
 import 'package:openreads/logic/bloc/welcome_bloc/welcome_bloc.dart';
 
@@ -39,43 +38,26 @@ class _HomeNavigationBarState extends State<HomeNavigationBar> {
         onDestinationSelected: (int index) {
           widget.onTap(index);
         },
-        indicatorColor: Theme.of(context).colorScheme.primaryContainer,
         selectedIndex: widget.currentIndex,
         destinations: <Widget>[
           NavigationDestination(
-            icon: FaIcon(
-              FontAwesomeIcons.bars,
-              color: widget.currentIndex == 0
-                  ? Theme.of(context).colorScheme.onPrimaryContainer
-                  : Theme.of(context).colorScheme.onSurface,
-            ),
-            label: LocaleKeys.books_settings.tr(),
+            icon: const Icon(Icons.auto_stories_outlined),
+            selectedIcon: const Icon(Icons.auto_stories_rounded),
+            label: LocaleKeys.bookshelf.tr(),
           ),
           NavigationDestination(
-            icon: FaIcon(
-              FontAwesomeIcons.cartShopping,
-              color: widget.currentIndex == 1
-                  ? Theme.of(context).colorScheme.onPrimaryContainer
-                  : Theme.of(context).colorScheme.onSurface,
-            ),
+            icon: const Icon(Icons.bookmark_border_rounded),
+            selectedIcon: const Icon(Icons.bookmark_rounded),
             label: LocaleKeys.wanted_books.tr(),
           ),
           NavigationDestination(
-            icon: FaIcon(
-              FontAwesomeIcons.userGroup,
-              color: widget.currentIndex == 2
-                  ? Theme.of(context).colorScheme.onPrimaryContainer
-                  : Theme.of(context).colorScheme.onSurface,
-            ),
+            icon: const Icon(Icons.group_outlined),
+            selectedIcon: const Icon(Icons.group_rounded),
             label: LocaleKeys.friends.tr(),
           ),
           NavigationDestination(
-            icon: FaIcon(
-              FontAwesomeIcons.chartSimple,
-              color: widget.currentIndex == 3
-                  ? Theme.of(context).colorScheme.onPrimaryContainer
-                  : Theme.of(context).colorScheme.onSurface,
-            ),
+            icon: const Icon(Icons.insights_outlined),
+            selectedIcon: const Icon(Icons.insights_rounded),
             label: LocaleKeys.statistics.tr(),
           ),
           // ..._addHubDestination(useHub),

@@ -30,7 +30,7 @@ class LikeButton extends StatelessWidget {
       child: FaIcon(
         FontAwesomeIcons.solidHeart,
         color: isLiked
-            ? Theme.of(context).colorScheme.primaryContainer
+            ? Theme.of(context).colorScheme.primary
             : Theme.of(context).colorScheme.surfaceContainerHighest,
         size: 30,
       ),

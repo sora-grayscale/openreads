@@ -16,6 +16,7 @@ import 'package:openreads/core/constants/constants.dart';
 import 'package:openreads/core/constants/locale.dart';
 import 'package:openreads/core/helpers/locale_delegates/locale_delegates.dart';
 import 'package:openreads/core/helpers/old_android_http_overrides.dart';
+import 'package:openreads/core/themes/app_theme.dart';
 import 'package:openreads/logic/bloc/challenge_bloc/challenge_bloc.dart';
 import 'package:openreads/logic/bloc/migration_v1_to_v2_bloc/migration_v1_to_v2_bloc.dart';
 import 'package:openreads/logic/bloc/open_lib_bloc/open_lib_bloc.dart';
@@ -233,56 +234,21 @@ class _OpenreadsAppState extends State<OpenreadsApp>
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       final themeMode = widget.themeState.themeMode;
 
-      final lightColorScheme = ColorScheme.fromSeed(
-        seedColor: widget.themeState.useMaterialYou && lightScheme != null
+      final theme = widget.themeState;
+      final lightTheme = AppTheme.light(
+        seed: theme.useMaterialYou && lightScheme != null
             ? lightScheme.primary
-            : widget.themeState.primaryColor,
-        dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-        brightness: Brightness.light,
+            : theme.primaryColor,
+        fontFamily: theme.fontFamily,
+        locale: context.locale,
       );
-
-      final lightTheme = ThemeData(
-        colorScheme: lightColorScheme,
-        brightness: Brightness.light,
-        fontFamily: widget.themeState.fontFamily,
-      ).copyWith(
-        scaffoldBackgroundColor: lightColorScheme.surfaceContainerLowest,
-        appBarTheme: AppBarTheme(
-          backgroundColor: lightColorScheme.surfaceContainerLowest,
-        ),
-        navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: lightColorScheme.surfaceContainerLow,
-        ),
-      );
-
-      final darkColorScheme = ColorScheme.fromSeed(
-        seedColor: widget.themeState.useMaterialYou && darkScheme != null
+      final darkTheme = AppTheme.dark(
+        seed: theme.useMaterialYou && darkScheme != null
             ? darkScheme.primary
-            : widget.themeState.primaryColor,
-        dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-        brightness: Brightness.dark,
-        surface: widget.themeState.amoledDark ? Colors.black : null,
-        surfaceContainer: widget.themeState.amoledDark ? Colors.black : null,
-      );
-
-      final darkTheme = ThemeData(
-        colorScheme: darkColorScheme,
-        brightness: Brightness.dark,
-        fontFamily: widget.themeState.fontFamily,
-      ).copyWith(
-        scaffoldBackgroundColor: widget.themeState.amoledDark
-            ? Colors.black
-            : darkColorScheme.surfaceContainerLowest,
-        appBarTheme: AppBarTheme(
-          backgroundColor: widget.themeState.amoledDark
-              ? Colors.black
-              : darkColorScheme.surfaceContainerLowest,
-        ),
-        navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: widget.themeState.amoledDark
-              ? Colors.black
-              : darkColorScheme.surfaceContainerLow,
-        ),
+            : theme.primaryColor,
+        fontFamily: theme.fontFamily,
+        locale: context.locale,
+        amoled: theme.amoledDark,
       );
 
       return AnnotatedRegion<SystemUiOverlayStyle>(

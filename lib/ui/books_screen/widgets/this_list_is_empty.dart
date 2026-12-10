@@ -16,7 +16,6 @@ class ThisListIsEmpty extends StatelessWidget {
           '${LocaleKeys.this_list_is_empty_1.tr()}\n${LocaleKeys.this_list_is_empty_2.tr()}',
           textAlign: TextAlign.center,
           style: const TextStyle(
-            letterSpacing: 1.5,
             fontSize: 16,
           ),
         ),

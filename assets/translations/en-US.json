@@ -462,5 +462,7 @@
     "auto_exchange_last": "Last exchanged {}",
     "auto_exchange_failed": "The last exchange had a problem (tap for details)",
     "auto_exchange_no_friends": "Starts when you add a friend with QR",
-    "friend_waiting_key": "Their key to receive cards isn't found yet (it comes when they turn on the exchange)"
+    "friend_waiting_key": "Their key to receive cards isn't found yet (it comes when they turn on the exchange)",
+    "bookshelf": "Bookshelf",
+    "add_wanted_book": "Add a wanted book"
 }

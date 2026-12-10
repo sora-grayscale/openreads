@@ -214,7 +214,7 @@ class _BookStatusDetailState extends State<BookStatusDetail> {
             itemPadding: const EdgeInsets.only(right: 3),
             itemBuilder: (context, _) => FaIcon(
               FontAwesomeIcons.solidStar,
-              color: Theme.of(context).colorScheme.primaryContainer,
+              color: Theme.of(context).colorScheme.primary,
             ),
             onRatingUpdate: (_) {},
           );
@@ -234,7 +234,7 @@ class _BookStatusDetailState extends State<BookStatusDetail> {
               const SizedBox(width: 8),
               FaIcon(
                 FontAwesomeIcons.solidStar,
-                color: Theme.of(context).colorScheme.primaryContainer,
+                color: Theme.of(context).colorScheme.primary,
                 size: 16,
               ),
             ],

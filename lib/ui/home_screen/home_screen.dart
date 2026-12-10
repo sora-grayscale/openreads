@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
-import 'package:openreads/core/constants/constants.dart';
 import 'package:openreads/core/constants/enums/book_status.dart';
 import 'package:openreads/core/helpers/helpers.dart';
 import 'package:openreads/core/helpers/incoming_cards.dart';
@@ -118,6 +117,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final book = Book.empty(status: status, bookFormat: defaultBookFormat);
     if (_addingWanted) book.tags = wantTag;
     context.read<EditBookCubit>().setBook(book);
+  }
+
+  String get _pageTitle {
+    switch (currentPageIndex) {
+      case _wantedPage:
+        return LocaleKeys.wanted_book.tr();
+      case _friendsPage:
+        return LocaleKeys.friends.tr();
+      case _statisticsPage:
+        return LocaleKeys.statistics.tr();
+      default:
+        return LocaleKeys.bookshelf.tr();
+    }
   }
 
   void _goToSearchInUserBooksPage() {
@@ -399,7 +411,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ? MultiSelectFAB()
             : FloatingActionButton(
                 onPressed: _onFabPressed,
-                child: const FaIcon(FontAwesomeIcons.plus),
+                tooltip: _addingWanted
+                    ? LocaleKeys.add_wanted_book.tr()
+                    : LocaleKeys.add_book.tr(),
+                child: const Icon(Icons.add_rounded),
               );
   }
 
@@ -407,19 +422,14 @@ class _HomeScreenState extends State<HomeScreen> {
     AppBar appBar = AppBar(
       elevation: 0,
       scrolledUnderElevation: 0,
-      title: const Row(
-        children: [
-          Text(
-            Constants.appName,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-        ],
-      ),
+      // the page, the name of the app is on the phone already
+      title: Text(_pageTitle),
       actions: [
         currentPageIndex == _booksPage
             ? IconButton(
                 onPressed: _goToSearchInUserBooksPage,
-                icon: const Icon(Icons.search),
+                tooltip: LocaleKeys.search_in_books.tr(),
+                icon: const Icon(Icons.search_rounded),
               )
             : const SizedBox(),
         PopupMenuButton<String>(

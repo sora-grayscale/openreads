@@ -34,7 +34,7 @@ class BookRatingBar extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Theme.of(context)
                         .colorScheme
-                        .surfaceVariant
+                        .surfaceContainerHighest
                         .withOpacity(0.5),
                     borderRadius: BorderRadius.circular(cornerRadius),
                   ),
@@ -53,7 +53,7 @@ class BookRatingBar extends StatelessWidget {
                       wrapAlignment: WrapAlignment.center,
                       itemBuilder: (_, __) => Icon(
                         Icons.star_rounded,
-                        color: Theme.of(context).colorScheme.primaryContainer,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                       onRatingUpdate: (rating) {
                         FocusManager.instance.primaryFocus?.unfocus();

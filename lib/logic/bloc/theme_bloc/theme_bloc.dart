@@ -8,13 +8,14 @@ part 'theme_state.dart';
 part 'theme_event.dart';
 
 class ThemeBloc extends HydratedBloc<ThemeEvent, ThemeState> {
-  String? fontFamily = 'Nunito';
+  /// null for the font of the phone, which has Japanese
+  String? fontFamily;
 
   ThemeBloc()
       : super(SetThemeState(
           themeMode: ThemeMode.system,
           primaryColor: const Color(0xff3FA796),
-          fontFamily: 'Nunito',
+          fontFamily: null,
           useMaterialYou: Platform.isAndroid ? true : false,
           amoledDark: false,
         )) {
@@ -50,7 +51,10 @@ class ThemeBloc extends HydratedBloc<ThemeEvent, ThemeState> {
     final themeState = json['theme_state'] as int?;
 
     final primaryColor = json['primary_color'] as int?;
-    final fontFamily = json['font_family'] as String?;
+    // before font_v 2 the font of the phone was saved as Nunito
+    final savedFont = json['font_family'] as String?;
+    final fontFamily =
+        json['font_v'] == 2 || savedFont != 'Nunito' ? savedFont : null;
     final useMaterialYou = json['use_material_you'] as bool?;
     final amoledDark = json['amoled_dark'] as bool?;
 
@@ -59,7 +63,7 @@ class ThemeBloc extends HydratedBloc<ThemeEvent, ThemeState> {
         return SetThemeState(
           themeMode: ThemeMode.light,
           primaryColor: Color(primaryColor ?? 0xff2146C7),
-          fontFamily: fontFamily ?? 'Nunito',
+          fontFamily: fontFamily,
           useMaterialYou: useMaterialYou ?? true,
           amoledDark: amoledDark ?? false,
         );
@@ -67,7 +71,7 @@ class ThemeBloc extends HydratedBloc<ThemeEvent, ThemeState> {
         return SetThemeState(
           themeMode: ThemeMode.dark,
           primaryColor: Color(primaryColor ?? 0xff2146C7),
-          fontFamily: fontFamily ?? 'Nunito',
+          fontFamily: fontFamily,
           useMaterialYou: useMaterialYou ?? true,
           amoledDark: amoledDark ?? false,
         );
@@ -75,7 +79,7 @@ class ThemeBloc extends HydratedBloc<ThemeEvent, ThemeState> {
         return SetThemeState(
           themeMode: ThemeMode.system,
           primaryColor: Color(primaryColor ?? 0xff2146C7),
-          fontFamily: fontFamily ?? 'Nunito',
+          fontFamily: fontFamily,
           useMaterialYou: useMaterialYou ?? true,
           amoledDark: amoledDark ?? false,
         );
@@ -91,6 +95,7 @@ class ThemeBloc extends HydratedBloc<ThemeEvent, ThemeState> {
             'theme_state': 1,
             'primary_color': state.primaryColor.value,
             'font_family': state.fontFamily,
+            'font_v': 2,
             'use_material_you': state.useMaterialYou,
             'amoled_dark': state.amoledDark,
           };
@@ -99,6 +104,7 @@ class ThemeBloc extends HydratedBloc<ThemeEvent, ThemeState> {
             'theme_state': 2,
             'primary_color': state.primaryColor.value,
             'font_family': state.fontFamily,
+            'font_v': 2,
             'use_material_you': state.useMaterialYou,
             'amoled_dark': state.amoledDark,
           };
@@ -107,6 +113,7 @@ class ThemeBloc extends HydratedBloc<ThemeEvent, ThemeState> {
             'theme_state': 0,
             'primary_color': state.primaryColor.value,
             'font_family': state.fontFamily,
+            'font_v': 2,
             'use_material_you': state.useMaterialYou,
             'amoled_dark': state.amoledDark,
           };

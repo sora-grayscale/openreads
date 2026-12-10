@@ -191,7 +191,7 @@ class BookCardGridDetailed extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 10,
+                            fontSize: 12,
                           ),
                         )
                       : const SizedBox(),

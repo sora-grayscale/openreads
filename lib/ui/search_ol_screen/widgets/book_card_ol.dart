@@ -152,7 +152,6 @@ class BookCardOL extends StatelessWidget {
                                         overflow: TextOverflow.clip,
                                         style: const TextStyle(
                                           fontSize: 14,
-                                          letterSpacing: 1,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -162,7 +161,6 @@ class BookCardOL extends StatelessWidget {
                                         overflow: TextOverflow.clip,
                                         style: const TextStyle(
                                           fontSize: 12,
-                                          letterSpacing: 1,
                                         ),
                                       )
                                     ],
@@ -180,7 +178,6 @@ class BookCardOL extends StatelessWidget {
                                         overflow: TextOverflow.clip,
                                         style: const TextStyle(
                                           fontSize: 14,
-                                          letterSpacing: 1,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -190,7 +187,6 @@ class BookCardOL extends StatelessWidget {
                                         overflow: TextOverflow.clip,
                                         style: const TextStyle(
                                           fontSize: 12,
-                                          letterSpacing: 1,
                                         ),
                                       )
                                     ],
@@ -208,7 +204,6 @@ class BookCardOL extends StatelessWidget {
                                         overflow: TextOverflow.clip,
                                         style: const TextStyle(
                                           fontSize: 14,
-                                          letterSpacing: 1,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -218,7 +213,6 @@ class BookCardOL extends StatelessWidget {
                                         overflow: TextOverflow.clip,
                                         style: const TextStyle(
                                           fontSize: 12,
-                                          letterSpacing: 1,
                                         ),
                                       )
                                     ],

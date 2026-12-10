@@ -888,7 +888,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
                             borderRadius: BorderRadius.circular(cornerRadius),
                             color: Theme.of(context)
                                 .colorScheme
-                                .surfaceVariant
+                                .surfaceContainerHighest
                                 .withOpacity(0.5),
                           ),
                           child: Icon(

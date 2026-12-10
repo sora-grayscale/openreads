@@ -467,4 +467,6 @@ abstract class LocaleKeys {
   static const auto_exchange_failed = 'auto_exchange_failed';
   static const auto_exchange_no_friends = 'auto_exchange_no_friends';
   static const friend_waiting_key = 'friend_waiting_key';
+  static const bookshelf = 'bookshelf';
+  static const add_wanted_book = 'add_wanted_book';
 }

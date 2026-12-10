@@ -118,27 +118,34 @@ class BookCardList extends StatelessWidget {
       return const SizedBox();
     }
 
+    final bar = LinearProgressIndicator(
+      value: progress,
+      borderRadius: BorderRadius.circular(2),
+    );
+    final pages = Text(
+      LocaleKeys.page_of.tr(args: [
+        // the pages can have been edited to fewer
+        '${(progress * book.pages!).round()}',
+        '${book.pages}',
+      ]),
+      style: const TextStyle(fontSize: 12),
+    );
+
     return Padding(
       padding: const EdgeInsets.only(top: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: LinearProgressIndicator(
-              value: progress,
-              borderRadius: BorderRadius.circular(2),
+      // large text doesn't fit beside the bar
+      child: MediaQuery.textScalerOf(context).scale(12) > 18
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [pages, const SizedBox(height: 4), bar],
+            )
+          : Row(
+              children: [
+                Expanded(child: bar),
+                const SizedBox(width: 8),
+                pages,
+              ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            LocaleKeys.page_of.tr(args: [
-              // the pages can have been edited to fewer
-              '${(progress * book.pages!).round()}',
-              '${book.pages}',
-            ]),
-            style: const TextStyle(fontSize: 12),
-          ),
-        ],
-      ),
     );
   }
 
@@ -235,15 +242,17 @@ class BookCardList extends StatelessWidget {
   }) {
     return Padding(
       padding: const EdgeInsets.only(right: 10),
-      child: FilterChip(
+      // opens the books with the tag, it isn't a filter
+      child: ActionChip(
         padding: const EdgeInsets.all(5),
-        selected: tag == selectedTag,
-        showCheckmark: false,
+        backgroundColor: tag == selectedTag
+            ? Theme.of(context).colorScheme.secondaryContainer
+            : null,
         label: Text(
           tag,
           style: const TextStyle(fontSize: 12),
         ),
-        onSelected: (_) {
+        onPressed: () {
           if (tag == selectedTag) return;
 
           Navigator.push(
@@ -322,11 +331,13 @@ class BookCardList extends StatelessWidget {
                 child: Text(
                   book.title,
                   softWrap: true,
-                  overflow: TextOverflow.clip,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  // the volume at the end of long titles stays seen
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ),
               book.favourite
@@ -335,7 +346,7 @@ class BookCardList extends StatelessWidget {
                       child: FaIcon(
                         FontAwesomeIcons.solidHeart,
                         size: 15,
-                        color: Theme.of(context).colorScheme.primaryContainer,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     )
                   : const SizedBox(),
@@ -358,35 +369,27 @@ class BookCardList extends StatelessWidget {
                   softWrap: true,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color:
-                        Theme.of(context).colorScheme.onSurface.withAlpha(180),
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                 )
               : const SizedBox(),
           Text(
             book.author,
             softWrap: true,
             overflow: TextOverflow.clip,
-            style: TextStyle(
-              fontSize: 14,
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
-            ),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
           ),
           (book.publisher != null || book.publicationYear != null)
               ? Text(
                   '${book.publisher ?? ''}${book.publisher != null && book.publicationYear != null ? ', ' : ''}${book.publicationYear ?? ''}',
                   softWrap: true,
                   overflow: TextOverflow.clip,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withOpacity(0.6),
-                    letterSpacing: 0.05,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                 )
               : const SizedBox(),
           _buildProgress(context),
@@ -418,7 +421,7 @@ class BookCardList extends StatelessWidget {
                 ? FontAwesomeIcons.tabletScreenButton
                 : FontAwesomeIcons.bookOpen,
         size: 15,
-        color: Theme.of(context).colorScheme.primaryContainer,
+        color: Theme.of(context).colorScheme.primary,
       );
     });
   }
@@ -480,7 +483,7 @@ class BookCardList extends StatelessWidget {
             itemPadding: const EdgeInsets.only(right: 3),
             itemBuilder: (context, _) => FaIcon(
               FontAwesomeIcons.solidStar,
-              color: Theme.of(context).colorScheme.primaryContainer,
+              color: Theme.of(context).colorScheme.primary,
             ),
             onRatingUpdate: (_) {},
           );
@@ -493,7 +496,7 @@ class BookCardList extends StatelessWidget {
               const SizedBox(width: 5),
               FaIcon(
                 FontAwesomeIcons.solidStar,
-                color: Theme.of(context).colorScheme.primaryContainer,
+                color: Theme.of(context).colorScheme.primary,
                 size: 14,
               ),
             ],
