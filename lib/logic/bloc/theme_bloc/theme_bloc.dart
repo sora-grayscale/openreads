@@ -7,6 +7,16 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 part 'theme_state.dart';
 part 'theme_event.dart';
 
+/// The indigo of the よみごろ icon, the color when Material You is off
+const brandColor = Color(0xff1F3A5F);
+
+// the teal of Openreads, the default before よみごろ, is moved to the new
+// default; a color picked by the user stays
+const _oldDefaultColor = 0xff3FA796;
+
+int? _migratedColor(int? saved) =>
+    saved == _oldDefaultColor ? brandColor.toARGB32() : saved;
+
 class ThemeBloc extends HydratedBloc<ThemeEvent, ThemeState> {
   /// null for the font of the phone, which has Japanese
   String? fontFamily;
@@ -14,7 +24,7 @@ class ThemeBloc extends HydratedBloc<ThemeEvent, ThemeState> {
   ThemeBloc()
       : super(SetThemeState(
           themeMode: ThemeMode.system,
-          primaryColor: const Color(0xff3FA796),
+          primaryColor: brandColor,
           fontFamily: null,
           useMaterialYou: Platform.isAndroid ? true : false,
           amoledDark: false,
@@ -50,7 +60,7 @@ class ThemeBloc extends HydratedBloc<ThemeEvent, ThemeState> {
   ThemeState? fromJson(Map<String, dynamic> json) {
     final themeState = json['theme_state'] as int?;
 
-    final primaryColor = json['primary_color'] as int?;
+    final primaryColor = _migratedColor(json['primary_color'] as int?);
     // before font_v 2 the font of the phone was saved as Nunito
     final savedFont = json['font_family'] as String?;
     final fontFamily =

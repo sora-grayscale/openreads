@@ -1,78 +1,111 @@
-# Openreads JA
+<div align="center">
 
-日本の本と日本の読書習慣に合わせた読書記録アプリです。[Openreads](https://github.com/mateusz-bak/openreads)（Flutter 製のオープンソース読書記録アプリ）のフォークで、Android 版を配布しています。
+<img src="doc/media/icon.png" width="112" alt="">
 
-*A Japanese fork of [Openreads](https://github.com/mateusz-bak/openreads): Japanese book data from NDL Search, series and wanted books, and reading cards shared with friends.*
+# よみごろ
 
-- 広告・アカウント登録・利用状況の送信はありません。本のデータは端末の中だけに保存されます。
-- 本家のアプリとは別のアプリ（`software.mdev.bookstracker.ja`）なので、同時にインストールできます。
+**積んだ本にも、読みごろがある。**
+
+日本の本のための読書記録アプリ。
+
+*A home for the Japanese books you read — and want to read.*
+
+[![最新リリース](https://img.shields.io/github/v/release/sora-grayscale/openreads?label=%E6%9C%80%E6%96%B0%E7%89%88&color=1F3A5F)](https://github.com/sora-grayscale/openreads/releases/latest)
+[![License: GPL v2](https://img.shields.io/badge/license-GPL--2.0-1F3A5F)](LICENSE)
+
+<a href='https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22software.mdev.bookstracker.ja%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsora-grayscale%2Fopenreads%22%2C%22author%22%3A%22sora-grayscale%22%2C%22name%22%3A%22%E3%82%88%E3%81%BF%E3%81%94%E3%82%8D%22%2C%22additionalSettings%22%3A%22%7B%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D'><img height=56 alt='Obtainium で入れる' src='https://raw.githubusercontent.com/mateusz-bak/openreads/master/doc/obtainium/get-it-on-obtainium.png'/></a>
+&nbsp;
+<a href="https://github.com/sora-grayscale/openreads/releases/latest"><img height=56 alt="APK をダウンロード" src="https://img.shields.io/badge/APK-%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89-F08A3C?style=for-the-badge&logo=android&logoColor=white"/></a>
+
+<img src="doc/media/screens.png" width="760" alt="本棚、共有された本を追加する画面、友達の読書の画面">
+
+</div>
+
+広告もアカウント登録もありません。本棚は端末の中に保存されます。オープンソースの読書記録アプリ [Openreads](https://github.com/mateusz-bak/openreads) をもとに、日本の本と日本の読み方に合わせて作り直しました。
+
+<details>
+<summary>画面をひととおり見る</summary>
+<br>
+<div align="center"><img src="doc/media/tour.webp" width="300" alt="本棚、共有、友達、ダークモードの画面を順に表示するスライド"></div>
+</details>
+
+## できること
+
+### 📚 読了・読書中・積読・ほしい本を、ひとつの本棚に
+
+- 状態は読了・読書中・積読・中断の 4 つです。まだ持っていない本は「ほしい」タブにまとめておけます。
+- 読んでいるページ数を記録でき、よく見る本は上に固定できます。
+- 書名や著者を五十音順に並べられ、読みがなでも検索できます。電子書籍の印や「完結」「マンガ」などのタグも付けられます。
+
+### 🔎 日本の本を、探しやすく
+
+- **あいまい検索**：[国立国会図書館サーチ（NDL サーチ）](https://ndlsearch.ndl.go.jp/)の結果を、探している本に近い順に並べ直します。全角と半角、旧字体、ひらがなとカタカナ、句読点、「上・下」や「13 巻」などの巻数、「書名 著者名」の順番の違いを気にせず探せます。
+- **バーコード**：1 冊ずつのほか、続けて何冊も読み取ってまとめて登録できます。
+- **ほかのアプリから共有して追加**（Android）：Amazon アプリやブラウザで本のページを共有し、「本を追加」を選ぶと、ほしい本か積読として登録できます。
+- 書名・巻数・著者・出版社・レーベル・発売日・ページ数・読みがなが入ります。
+
+### 📖 シリーズと新刊
+
+- シリーズを巻数順にまとめます。自動でまとまらないものは手でまとめられます。
+- 登録したシリーズの新刊を NDL サーチで探します。
+- 書店や図書館でバーコードを続けて読み取ると、もう持っている本か、シリーズのどの巻を持っているかがすぐわかります。
+
+### 🗓 振り返る
+
+- 月ごとに読み終えた本と、1 年のまとめ画像。
+- マンガの冊数、よく読む著者などの統計。
+
+### 🤝 友達と読書カードを交換する
+
+友達と「読書カード」を交換すると、相手が最近読み始めた本・読み終えた本と、気に入った本がわかります。気になった本は、そのまま「ほしい本」に追加できます。
+
+- 友達とは、会って QR コードを読み取り合って追加します。カードは署名と暗号化をしてあり、追加した友達だけが読めます。
+- カードは LINE やメールで `.orcard` ファイルとして送るか、設定でオンにすれば Nostr のリレーを通して自動で交換します。
+- カードに入るのは読了・読書中の本（積読・中断・ほしい本は選んだときだけ）の書名・著者・ISBN・日付・評価です。メモ・感想・表紙と、「非公開」タグを付けた本は入りません。
 
 ## インストール
 
 ### Android
 
-[Releases](https://github.com/sora-grayscale/openreads/releases/latest) から APK を入れられます。たいていの端末は `arm64-v8a` を選んでください。
+[Releases](https://github.com/sora-grayscale/openreads/releases/latest) から APK を入れられます。たいていの端末は `arm64-v8a` を選んでください。[Obtainium](https://github.com/ImranR98/Obtainium) を使うと、新しい版が出たときに自動で更新できます（上のボタンか、Obtainium で `https://github.com/sora-grayscale/openreads` を追加）。
 
-[Obtainium](https://github.com/ImranR98/Obtainium) を使うと、新しい版が出たときに自動で更新できます。下のボタンを開くか、Obtainium で `https://github.com/sora-grayscale/openreads` を追加してください。
-
-<a href='https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22software.mdev.bookstracker.ja%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsora-grayscale%2Fopenreads%22%2C%22author%22%3A%22sora-grayscale%22%2C%22name%22%3A%22Openreads%20JA%22%2C%22additionalSettings%22%3A%22%7B%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D'><img height=70 alt='Get it on Obtainium' src='https://raw.githubusercontent.com/mateusz-bak/openreads/master/doc/obtainium/get-it-on-obtainium.png'/></a>
+本家の Openreads とは別のアプリ（`software.mdev.bookstracker.ja`）なので、並べて入れられます。
 
 ### iPhone
 
 準備中です（[#31](https://github.com/sora-grayscale/openreads/issues/31)）。
 
-### 本家 Openreads から移る
+### Openreads から移る
 
-本家のアプリで「設定 › バックアップ」からバックアップを作り、Openreads JA で復元してください。
+Openreads の「設定 › バックアップ」でバックアップを作り、よみごろで復元してください。
 
-## できること
+## プライバシー
 
-### 本を登録する
+本棚は端末の中に保存され、アカウントも利用状況の送信もありません。本を探すときなどに、次のサービスへ問い合わせます。
 
-- **日本の本の書誌情報**：ISBN やキーワードで[国立国会図書館サーチ（NDL サーチ）](https://ndlsearch.ndl.go.jp/)を検索します。書名・巻数・著者・出版社・レーベル・発売日・ページ数・読みがなが入ります。ISBN での検索は [openBD](https://openbd.jp/) にも同時に問い合わせます。NDL サーチが 3 秒以内に答えればその結果を、間に合わなければ openBD の結果を使います（NDL サーチの初回検索は数十秒かかることがあるためです）。
-- **あいまい検索**：NDL サーチは結果を書名の読み順で返すため、アプリが探している本に近い順に並べ直します。全角・半角、旧字体、ひらがなとカタカナ、句読点の有無、「上・下」や「13 巻」などの巻数、「書名 著者名」の組み合わせを区別せずに探します。見つからないときは、書名の一部で探す「あいまいに探す」と「著者名で探す」を選べます。
-- **ほかのアプリから共有して追加**（Android）：Amazon アプリやブラウザで本のページを「共有」し、「本を追加」を選ぶと、ほしい本か積読として登録できます。ISBN がわかる本は ISBN で、わからない本（Kindle 版など）は書名で探します。amzn.asia・amzn.to・a.co の短縮リンクは、転送先のアドレスを知るために 1 回だけ問い合わせます（amzn.to は Bitly のサービスなので、この問い合わせは Bitly に届きます）。Amazon の商品ページそのものは読み込みません。
-- **表紙**：openBD、[版元ドットコム](https://www.hanmoto.com/)、Open Library の順に探します。
-- **バーコード**：1 冊ずつのほか、続けて何冊も読み取ってまとめて登録できます。
-- **書店や図書館で確認**：バーコードを続けて読み取ると、もう持っている本か、シリーズのどの巻を持っているかがすぐわかります。
-- 日本語を含まないキーワードは、本家と同じく Open Library で検索します。
+| 問い合わせ先 | 送るもの | いつ |
+|---|---|---|
+| [NDL サーチ](https://ndlsearch.ndl.go.jp/) | 検索語、ISBN | 本を探すとき、新刊を確認するとき |
+| [openBD](https://openbd.jp/) | ISBN | ISBN で探すとき、表紙を探すとき |
+| [版元ドットコム](https://www.hanmoto.com/) | ISBN | 表紙を探すとき |
+| [Open Library](https://openlibrary.org/) | 検索語、ISBN | 日本語を含まない言葉で探すとき、ほかで見つからないとき、表紙を探すとき |
+| amzn.asia・amzn.to・a.co | 共有された短縮リンク | 短縮リンクを共有されたとき（転送先のアドレスだけを読み、Amazon の商品ページは読み込みません。amzn.to は Bitly のサービスです） |
+| Nostr のリレー（`nos.lol`、`yabu.me`、`relay.damus.io`） | 暗号化した読書カード | 読書カードの自動交換をオンにしたときだけ |
 
-### 本棚を整理する
-
-- **状態**：読了・読書中・積読・中断の 4 つです。
-- **ほしい本**：まだ持っていない本を、専用のタブにまとめておけます。
-- **シリーズ**：巻数順に並べてまとめます。自動でまとまらないものは手でまとめられます。
-- **新刊の確認**：登録したシリーズの新刊を NDL サーチで探します。
-- **読書の進み具合**：読んでいるページ数を記録できます。
-- **並べ替えと絞り込み**：書名や著者を五十音順に並べられ、読みがなでも検索できます。
-- そのほか：よく見る本を上に固定、電子書籍の印、「完結」「マンガ」などのタグ。
-
-### 振り返る
-
-- 月ごとに読み終えた本、1 年のまとめ画像
-- 統計：マンガの冊数、よく読む著者など
-
-### 友達と読書を見せ合う
-
-友達と「読書カード」を交換すると、相手が最近読み始めた本・読み終えた本と、相手が気に入った本がわかります。
-
-- **友達の追加**：会って QR コードを読み取り合います。カードは署名と暗号化をしてあり、追加した友達だけが読めます。
-- **カードの送り方は 2 通り**
-  - **ファイル**：LINE やメールなど、好きなアプリで `.orcard` ファイルを送ります。
-  - **自動交換**（オンにしたときだけ）：Nostr のリレー（`nos.lol`、`yabu.me`、`relay.damus.io`）を通して、アプリを開いたときに交換します。
-    - 中身は端から端まで暗号化されています。リレーの運営者に見えるのは、いつ・どれくらいの大きさのデータを置いたかだけです。
-    - 受け取り用の鍵を週ごとに替えるので、あとで鍵が漏れても過去のカードは読めません（前方秘匿性）。
-- **カードに入るもの**：読了・読書中の本（積読・中断・ほしい本は選んだときだけ）の書名・著者・ISBN・日付・評価です。
-- **カードに入らないもの**：メモ・感想・表紙、「非公開」タグを付けた本。
-- **鍵の扱い**：友達用の鍵はバックアップに含めません。アプリを入れ直すと鍵が変わるので、友達にもう一度追加してもらう必要があります。
+友達用の鍵はバックアップに含めません。アプリを入れ直すと鍵が変わるので、友達にもう一度追加してもらう必要があります。
 
 ## 書誌データの出典
 
-国立国会図書館サーチ（NDL サーチ）の API（CC BY 4.0 互換）、openBD、版元ドットコムの書影、[Open Library](https://openlibrary.org/)。アプリの「設定 › アプリについて › 書誌データの出典」にも表示しています。
+| 提供元 | 使うもの |
+|---|---|
+| [国立国会図書館サーチ](https://ndlsearch.ndl.go.jp/help/api) | 書誌情報（書名・著者・巻数・読みがななど） |
+| [openBD](https://openbd.jp/) | 書誌情報、表紙 |
+| [版元ドットコム](https://www.hanmoto.com/) | 表紙 |
+| [Open Library](https://openlibrary.org/) | 書誌情報、表紙 |
+
+それぞれの利用条件に従って使っています。アプリの「設定 › アプリについて › 書誌データの出典」にも表示しています。
 
 ## 開発
-
-### ビルド
 
 ```sh
 git clone --recurse-submodules https://github.com/sora-grayscale/openreads.git
@@ -80,20 +113,16 @@ cd openreads
 ./submodules/flutter/bin/flutter run
 ```
 
-- `submodules/flutter` は、リリースと同じ版の Flutter です。`git pull` の後は `git submodule update --init` で更新してください。
-- Android のデバッグ版は別のアプリ（オレンジのアイコン）として入るので、普段のデータには影響しません。
+- `submodules/flutter` はリリースと同じ版の Flutter です。`git pull` の後は `git submodule update --init` で更新してください。
+- Android のデバッグ版は別のアプリ（灰色のアイコン、「よみごろ Debug」）として入るので、普段のデータには影響しません。
 - テストは `./submodules/flutter/bin/flutter test` で実行します。
+- アイコンは `tool/make_icons.py` で作っています。
+- `v<本家のバージョン>-ja.<番号>`（例：`v2.13.0-ja.21`）のタグを push すると、GitHub Actions が APK をビルド・署名して Releases に公開します。
 
-### リリース
-
-`v<本家のバージョン>-ja.<番号>`（例：`v2.13.0-ja.18`）のタグを push すると、GitHub Actions がビルド・署名して Releases に公開します。
-
-### 要望・不具合
-
-[Issues](https://github.com/sora-grayscale/openreads/issues) にどうぞ。
+要望や不具合は [Issues](https://github.com/sora-grayscale/openreads/issues) にどうぞ。
 
 ## ライセンスと謝辞
 
-GNU General Public License v2.0（[LICENSE](LICENSE)）です。
+GNU General Public License v2.0（[LICENSE](LICENSE)）です。各リリースのソースコードは [Releases](https://github.com/sora-grayscale/openreads/releases) から、Openreads からの変更点は git の履歴から確認できます。
 
-元のアプリ [Openreads](https://github.com/mateusz-bak/openreads) は [Mateusz Bąk](https://github.com/mateusz-bak) さんと貢献者の皆さんによるものです。本家のアプリは [Google Play](https://play.google.com/store/apps/details?id=software.mdev.bookstracker)、[F-Droid](https://f-droid.org/packages/software.mdev.bookstracker)、[App Store](https://apps.apple.com/app/id6476542305) で配布されています。本家への支援は [GitHub Sponsors](https://github.com/sponsors/mateusz-bak) からできます。
+よみごろは、[Mateusz Bąk](https://github.com/mateusz-bak) さんと貢献者の皆さんによる [Openreads](https://github.com/mateusz-bak/openreads) をもとにしています。Openreads は [Google Play](https://play.google.com/store/apps/details?id=software.mdev.bookstracker)、[F-Droid](https://f-droid.org/packages/software.mdev.bookstracker)、[App Store](https://apps.apple.com/app/id6476542305) で配布されていて、[GitHub Sponsors](https://github.com/sponsors/mateusz-bak) から支援できます。

@@ -28,6 +28,15 @@ void main() {
     expect(load({'theme_state': 0, 'font_family': 'Lato'})!.fontFamily, 'Lato');
   });
 
+  test('the teal of Openreads becomes the indigo of よみごろ', () {
+    expect((ThemeBloc().state as SetThemeState).primaryColor, brandColor);
+    expect(load({'theme_state': 0, 'primary_color': 0xff3FA796})!.primaryColor,
+        brandColor);
+    // a color picked by the user stays
+    expect(load({'theme_state': 0, 'primary_color': 0xffE91E63})!.primaryColor,
+        const Color(0xffE91E63));
+  });
+
   test('Nunito picked in this version is kept', () {
     expect(
         load({'theme_state': 1, 'font_family': 'Nunito', 'font_v': 2})!

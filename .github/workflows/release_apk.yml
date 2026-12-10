@@ -103,4 +103,4 @@ jobs:
           gh release create "$TAG" openreads-"$TAG"-*.apk SHA256SUMS.txt \
             --verify-tag \
             --title "$TAG" \
-            --notes "Openreads $UPSTREAM_VERSION with NDL Search (National Diet Library, Japan) ISBN lookup for Japanese books. Use the APK for your device's ABI (usually arm64-v8a), or the one without an ABI in the name."
+            --notes "よみごろ — a reading tracker for Japanese books, built on Openreads $UPSTREAM_VERSION. Use the APK for your device's ABI (usually arm64-v8a), or the one without an ABI in the name. 端末に合った APK（たいていは arm64-v8a）を入れてください。"

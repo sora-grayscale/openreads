@@ -488,4 +488,6 @@ abstract class LocaleKeys {
   static const shared_book_not_found = 'shared_book_not_found';
   static const add_to_pile = 'add_to_pile';
   static const shared_book_finish_editing = 'shared_book_finish_editing';
+  static const upstream_app = 'upstream_app';
+  static const upstream_app_description = 'upstream_app_description';
 }

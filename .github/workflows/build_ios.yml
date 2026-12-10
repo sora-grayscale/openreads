@@ -1,6 +1,6 @@
 name: Build iOS
 
-# Builds an unsigned IPA of the app (Openreads JA, software.mdev.bookstracker.ja)
+# Builds an unsigned IPA of the app (よみごろ, software.mdev.bookstracker.ja)
 # for sideloading, e.g. with SideStore or AltStore, which sign it with the
 # user's own Apple ID. It's kept as a workflow artifact, not in the release:
 # there is no signed iPhone version yet.

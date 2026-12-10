@@ -656,7 +656,8 @@ class _SettingsBackupScreenState extends State<SettingsBackupScreen> {
                 child: CircularProgressIndicator(),
               )
             : Image.asset(
-                'assets/icons/icon_cropped.png',
+                // the CSV files of Openreads, which this app is built on
+                'assets/icons/openreads_logo.png',
                 width: 24,
                 height: 24,
               ),

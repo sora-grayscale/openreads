@@ -1,5 +1,5 @@
 class Constants {
-  static const appName = 'Openreads';
+  static const appName = 'よみごろ';
 
   static const formHeight = 60.0;
 
