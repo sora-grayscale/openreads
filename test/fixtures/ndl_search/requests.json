@@ -85,94 +85,158 @@
  },
  {
   "params": {
-   "creator": "君の膵臓"
+   "creator": "伊坂幸太郎"
   },
-  "cnt": 20,
+  "cnt": 100,
   "file": "r12.xml.gz"
  },
  {
   "params": {
-   "creator": "国宝"
+   "creator": "君の膵臓"
   },
   "cnt": 20,
   "file": "r13.xml.gz"
  },
  {
   "params": {
-   "creator": "成瀬は天下を取りに行く"
+   "creator": "国宝"
   },
   "cnt": 20,
   "file": "r14.xml.gz"
  },
  {
   "params": {
-   "creator": "斎藤孝 声に出して読みたい日本語"
+   "creator": "宮部みゆき"
   },
-  "cnt": 20,
+  "cnt": 100,
   "file": "r15.xml.gz"
  },
  {
   "params": {
-   "creator": "村上春樹"
+   "creator": "成瀬は天下を取りに行く"
   },
-  "cnt": 100,
+  "cnt": 20,
   "file": "r16.xml.gz"
  },
  {
   "params": {
-   "creator": "葬送のフリーレン 13"
+   "creator": "斎藤孝 声に出して読みたい日本語"
   },
   "cnt": 20,
   "file": "r17.xml.gz"
  },
  {
   "params": {
-   "creator": "葬送のフリーレン 13巻"
+   "creator": "村上春樹"
   },
-  "cnt": 20,
+  "cnt": 100,
   "file": "r18.xml.gz"
  },
  {
   "params": {
-   "creator": "薬屋のひとりごと 1"
+   "creator": "葬送のフリーレン 13"
   },
   "cnt": 20,
   "file": "r19.xml.gz"
  },
  {
   "params": {
-   "creator": "５２ヘルツのクジラたち"
+   "creator": "葬送のフリーレン 13巻"
   },
   "cnt": 20,
   "file": "r20.xml.gz"
  },
  {
   "params": {
-   "title": "52ヘルツのクジラたち"
+   "creator": "薬屋のひとりごと 1"
   },
-  "cnt": 100,
+  "cnt": 20,
   "file": "r21.xml.gz"
  },
  {
   "params": {
-   "title": "Re:ゼロから始める異世界生活 1"
+   "creator": "５２ヘルツのクジラたち"
   },
-  "cnt": 100,
+  "cnt": 20,
   "file": "r22.xml.gz"
  },
  {
   "params": {
-   "title": "かがみのこじょう"
+   "title": "1Q84"
   },
   "cnt": 100,
   "file": "r23.xml.gz"
  },
  {
   "params": {
+   "title": "52ヘルツのクジラたち"
+  },
+  "cnt": 100,
+  "file": "r24.xml.gz"
+ },
+ {
+  "params": {
+   "title": "7つの習慣"
+  },
+  "cnt": 100,
+  "file": "r25.xml.gz"
+ },
+ {
+  "params": {
+   "title": "FACTFULNESS"
+  },
+  "cnt": 100,
+  "file": "r26.xml.gz"
+ },
+ {
+  "params": {
+   "title": "FACTFULNESS"
+  },
+  "cnt": 249,
+  "file": "r27.xml.gz",
+  "idx": "101"
+ },
+ {
+  "params": {
+   "title": "ONE PIECE 100"
+  },
+  "cnt": 100,
+  "file": "r28.xml.gz"
+ },
+ {
+  "params": {
+   "title": "Re:ゼロから始める異世界生活 1"
+  },
+  "cnt": 100,
+  "file": "r29.xml.gz"
+ },
+ {
+  "params": {
+   "title": "SPY×FAMILY 1"
+  },
+  "cnt": 100,
+  "file": "r30.xml.gz"
+ },
+ {
+  "params": {
+   "title": "かがみのこじょう"
+  },
+  "cnt": 100,
+  "file": "r31.xml.gz"
+ },
+ {
+  "params": {
    "title": "かがみの弧城"
   },
   "cnt": 20,
-  "file": "r24.xml.gz"
+  "file": "r32.xml.gz"
+ },
+ {
+  "params": {
+   "title": "ぐりとぐら"
+  },
+  "cnt": 100,
+  "file": "r33.xml.gz"
  },
  {
   "params": {
@@ -180,84 +244,262 @@
    "creator": "夏目漱石"
   },
   "cnt": 100,
-  "file": "r25.xml.gz"
+  "file": "r34.xml.gz"
  },
  {
   "params": {
    "title": "こころ 夏目漱石"
   },
   "cnt": 100,
-  "file": "r26.xml.gz"
+  "file": "r35.xml.gz"
  },
  {
   "params": {
    "title": "ちんもくのはる"
   },
   "cnt": 100,
-  "file": "r27.xml.gz"
+  "file": "r36.xml.gz"
+ },
+ {
+  "params": {
+   "title": "にんげんしっかく"
+  },
+  "cnt": 100,
+  "file": "r37.xml.gz"
+ },
+ {
+  "params": {
+   "title": "はかせのあいしたすうしき"
+  },
+  "cnt": 100,
+  "file": "r38.xml.gz"
+ },
+ {
+  "params": {
+   "title": "はらぺこあおむし"
+  },
+  "cnt": 100,
+  "file": "r39.xml.gz"
+ },
+ {
+  "params": {
+   "title": "よるはみじかしあるけよおとめ"
+  },
+  "cnt": 100,
+  "file": "r40.xml.gz"
+ },
+ {
+  "params": {
+   "title": "よるわみじかしあるけよおとめ"
+  },
+  "cnt": 100,
+  "file": "r41.xml.gz"
  },
  {
   "params": {
    "title": "イン・ザ・メガチャーチ"
   },
   "cnt": 100,
-  "file": "r28.xml.gz"
+  "file": "r42.xml.gz"
  },
  {
   "params": {
    "title": "カフネ"
   },
   "cnt": 100,
-  "file": "r29.xml.gz"
+  "file": "r43.xml.gz"
+ },
+ {
+  "params": {
+   "title": "サピエンス全史"
+  },
+  "cnt": 100,
+  "file": "r44.xml.gz"
  },
  {
   "params": {
    "title": "ノルウェ の森"
   },
   "cnt": 100,
-  "file": "r30.xml.gz"
+  "file": "r45.xml.gz"
  },
  {
   "params": {
    "title": "ノルウェイの森"
   },
   "cnt": 100,
-  "file": "r31.xml.gz"
+  "file": "r46.xml.gz"
  },
  {
   "params": {
    "title": "ノルウェーの森"
   },
   "cnt": 100,
-  "file": "r32.xml.gz"
+  "file": "r47.xml.gz"
+ },
+ {
+  "params": {
+   "title": "ハケンアニメ!"
+  },
+  "cnt": 100,
+  "file": "r48.xml.gz"
  },
  {
   "params": {
    "title": "ハリーポッター 賢者の石"
   },
   "cnt": 100,
-  "file": "r33.xml.gz"
+  "file": "r49.xml.gz"
+ },
+ {
+  "params": {
+   "title": "ハリーポッターと賢者の意志"
+  },
+  "cnt": 100,
+  "file": "r50.xml.gz"
+ },
+ {
+  "params": {
+   "title": "ポッタ 賢者"
+  },
+  "cnt": 100,
+  "file": "r51.xml.gz"
+ },
+ {
+  "params": {
+   "title": "ポッタ 賢者 意志"
+  },
+  "cnt": 100,
+  "file": "r52.xml.gz"
+ },
+ {
+  "params": {
+   "title": "ワンピース 1"
+  },
+  "cnt": 100,
+  "file": "r53.xml.gz"
+ },
+ {
+  "params": {
+   "title": "三体"
+  },
+  "cnt": 100,
+  "file": "r54.xml.gz"
+ },
+ {
+  "params": {
+   "title": "世界の中心で"
+  },
+  "cnt": 100,
+  "file": "r55.xml.gz"
+ },
+ {
+  "params": {
+   "title": "世界の中心で愛をさけぶ"
+  },
+  "cnt": 100,
+  "file": "r56.xml.gz"
+ },
+ {
+  "params": {
+   "title": "人間失格"
+  },
+  "cnt": 100,
+  "file": "r57.xml.gz"
+ },
+ {
+  "params": {
+   "title": "伊坂幸太郎"
+  },
+  "cnt": 100,
+  "file": "r58.xml.gz"
+ },
+ {
+  "params": {
+   "title": "博士の愛した"
+  },
+  "cnt": 100,
+  "file": "r59.xml.gz"
+ },
+ {
+  "params": {
+   "title": "博士の愛した数式"
+  },
+  "cnt": 100,
+  "file": "r60.xml.gz"
  },
  {
   "params": {
    "title": "君たちはどう生きるか"
   },
   "cnt": 100,
-  "file": "r34.xml.gz"
+  "file": "r61.xml.gz"
+ },
+ {
+  "params": {
+   "title": "君たちはどう生きるか 吉野源三郎"
+  },
+  "cnt": 100,
+  "file": "r62.xml.gz"
  },
  {
   "params": {
    "title": "君の膵臓"
   },
   "cnt": 100,
-  "file": "r35.xml.gz"
+  "file": "r63.xml.gz"
+ },
+ {
+  "params": {
+   "title": "告白",
+   "creator": "湊かなえ"
+  },
+  "cnt": 100,
+  "file": "r64.xml.gz"
+ },
+ {
+  "params": {
+   "title": "告白 湊かなえ"
+  },
+  "cnt": 100,
+  "file": "r65.xml.gz"
+ },
+ {
+  "params": {
+   "title": "呪術廻戦 0"
+  },
+  "cnt": 100,
+  "file": "r66.xml.gz"
  },
  {
   "params": {
    "title": "国宝"
   },
   "cnt": 100,
-  "file": "r36.xml.gz"
+  "file": "r67.xml.gz"
+ },
+ {
+  "params": {
+   "title": "国宝"
+  },
+  "cnt": 400,
+  "file": "r68.xml.gz",
+  "idx": "101"
+ },
+ {
+  "params": {
+   "title": "坊ちゃん"
+  },
+  "cnt": 100,
+  "file": "r69.xml.gz"
+ },
+ {
+  "params": {
+   "title": "坊ちゃん"
+  },
+  "cnt": 81,
+  "file": "r70.xml.gz",
+  "idx": "101"
  },
  {
   "params": {
@@ -265,97 +507,213 @@
    "creator": "斎藤孝"
   },
   "cnt": 100,
-  "file": "r37.xml.gz"
+  "file": "r71.xml.gz"
+ },
+ {
+  "params": {
+   "title": "夜は短し"
+  },
+  "cnt": 100,
+  "file": "r72.xml.gz"
+ },
+ {
+  "params": {
+   "title": "夜は短し歩けよ乙女",
+   "creator": "森見登美彦"
+  },
+  "cnt": 100,
+  "file": "r73.xml.gz"
  },
  {
   "params": {
    "title": "嫌われる勇気"
   },
   "cnt": 100,
-  "file": "r38.xml.gz"
+  "file": "r74.xml.gz"
+ },
+ {
+  "params": {
+   "title": "宮部みゆき"
+  },
+  "cnt": 100,
+  "file": "r75.xml.gz"
  },
  {
   "params": {
    "title": "成瀬 天下"
   },
   "cnt": 100,
-  "file": "r39.xml.gz"
+  "file": "r76.xml.gz"
  },
  {
   "params": {
    "title": "成瀬は天下を取りにいく"
   },
   "cnt": 100,
-  "file": "r40.xml.gz"
+  "file": "r77.xml.gz"
  },
  {
   "params": {
    "title": "成瀬は天下を取りに行く"
   },
   "cnt": 100,
-  "file": "r41.xml.gz"
+  "file": "r78.xml.gz"
  },
  {
   "params": {
    "title": "推し、燃ゆ"
   },
   "cnt": 100,
-  "file": "r42.xml.gz"
+  "file": "r79.xml.gz"
  },
  {
   "params": {
    "title": "推し燃ゆ"
   },
   "cnt": 100,
-  "file": "r43.xml.gz"
+  "file": "r80.xml.gz"
  },
  {
   "params": {
    "title": "斎藤孝 声に出して読みたい日本語"
   },
   "cnt": 100,
-  "file": "r44.xml.gz"
+  "file": "r81.xml.gz"
+ },
+ {
+  "params": {
+   "title": "本好きの下剋上"
+  },
+  "cnt": 100,
+  "file": "r82.xml.gz"
  },
  {
   "params": {
    "title": "村上春樹"
   },
   "cnt": 100,
-  "file": "r45.xml.gz"
+  "file": "r83.xml.gz"
+ },
+ {
+  "params": {
+   "title": "東野圭吾",
+   "creator": "白夜行"
+  },
+  "cnt": 100,
+  "file": "r84.xml.gz"
+ },
+ {
+  "params": {
+   "title": "東野圭吾 白夜行"
+  },
+  "cnt": 100,
+  "file": "r85.xml.gz"
+ },
+ {
+  "params": {
+   "title": "森見登美彦 夜は短し歩けよ乙女"
+  },
+  "cnt": 100,
+  "file": "r86.xml.gz"
+ },
+ {
+  "params": {
+   "title": "海辺のカフカ"
+  },
+  "cnt": 100,
+  "file": "r87.xml.gz"
+ },
+ {
+  "params": {
+   "title": "白夜行"
+  },
+  "cnt": 100,
+  "file": "r88.xml.gz"
+ },
+ {
+  "params": {
+   "title": "白夜行",
+   "creator": "東野圭吾"
+  },
+  "cnt": 100,
+  "file": "r89.xml.gz"
+ },
+ {
+  "params": {
+   "title": "羅生門"
+  },
+  "cnt": 100,
+  "file": "r90.xml.gz"
+ },
+ {
+  "params": {
+   "title": "羅生門"
+  },
+  "cnt": 235,
+  "file": "r91.xml.gz",
+  "idx": "101"
  },
  {
   "params": {
    "title": "葬送のフリーレン"
   },
   "cnt": 50,
-  "file": "r46.xml.gz"
+  "file": "r92.xml.gz"
  },
  {
   "params": {
    "title": "葬送のフリーレン 13"
   },
   "cnt": 100,
-  "file": "r47.xml.gz"
+  "file": "r93.xml.gz"
  },
  {
   "params": {
    "title": "葬送のフリーレン 13巻"
   },
   "cnt": 20,
-  "file": "r48.xml.gz"
+  "file": "r94.xml.gz"
  },
  {
   "params": {
    "title": "薬屋のひとりごと 1"
   },
   "cnt": 100,
-  "file": "r49.xml.gz"
+  "file": "r95.xml.gz"
+ },
+ {
+  "params": {
+   "title": "賢者 意志"
+  },
+  "cnt": 100,
+  "file": "r96.xml.gz"
+ },
+ {
+  "params": {
+   "title": "転生したらスライムだった件 1"
+  },
+  "cnt": 100,
+  "file": "r97.xml.gz"
+ },
+ {
+  "params": {
+   "title": "進撃の巨人 34"
+  },
+  "cnt": 100,
+  "file": "r98.xml.gz"
+ },
+ {
+  "params": {
+   "title": "銀河鉄道の夜"
+  },
+  "cnt": 100,
+  "file": "r99.xml.gz"
  },
  {
   "params": {
    "title": "５２ヘルツのクジラたち"
   },
   "cnt": 20,
-  "file": "r50.xml.gz"
+  "file": "r100.xml.gz"
  }
 ]

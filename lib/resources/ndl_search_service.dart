@@ -140,6 +140,9 @@ class NDLSearchService {
   /// Results ranked at once; NDL Search returns at most 500 for a search
   static const blockSize = 100;
 
+  /// The most results NDL Search gives for a search
+  static const maxResults = 500;
+
   final Client? _client;
 
   // the first search of an ISBN can take tens of seconds
@@ -228,6 +231,8 @@ class NDLSearchService {
       NDLSearchParams params, {
       bool byAuthor = false,
       bool Function(NDLSearchResult result)? keep,
+      int block = 1,
+      int count = blockSize,
     }) async {
       if (token?.cancelled == true || requests >= budget) return null;
       requests++;
@@ -235,7 +240,8 @@ class NDLSearchService {
           ? const NDLSearchStatus.searchingAuthor()
           : const NDLSearchStatus.searching();
       onStatus?.call(status);
-      final page = await _searchPage(params, 1, onStatus, token, status);
+      final page =
+          await _searchPage(params, block, onStatus, token, status, count);
       if (page == null) {
         if (token?.cancelled != true) failed = true;
         return null;
@@ -312,11 +318,34 @@ class NDLSearchService {
     }
     if (found()) return done();
 
+    // a title in hiragana with the particles as they sound, as NDL Search
+    // has readings: "よるはみじかし" is found as "よるわみじかし"
+    final spoken = spokenKana(parsed.core);
+    if (titlePage != null && titlePage.totalResults == 0 && spoken != null) {
+      final params = NDLSearchParams(title: spoken);
+      primary(params, await run(params));
+      if (found()) return done();
+    }
+
     // NDL Search didn't answer: the user can try again rather than see
     // fewer books than there are (answers so far are kept for a while)
     if (failed) return null;
 
     final tooMany = titlePage != null && titlePage.totalResults > blockSize;
+
+    // the rest of the books with the title, up to the 500 NDL Search
+    // gives, asked for at once and ranked with the first ones
+    Future<NDLRankedSearch?> rankAll(NDLSearchPage page) async {
+      final all = min(page.totalResults, maxResults);
+      final rest = await run(byTitle, block: 2, count: all - blockSize);
+      if (failed) return null;
+      if (rest == null) return done(truncated: true);
+      // everything is shown at once, there's nothing to scroll to
+      next = null;
+      return done(truncated: page.totalResults > maxResults);
+    }
+
+    if (mode == NDLSearchMode.title && tooMany) return rankAll(titlePage);
 
     if (mode == NDLSearchMode.general) {
       final tokens = parsed.tokens;
@@ -347,9 +376,12 @@ class NDLSearchService {
         return done(truncated: tooMany);
       }
 
-      // 5. too many books with the title to rank them all, e.g. 国宝:
-      // the user can add the author or the volume
-      if (tooMany) return done(truncated: true);
+      // 5. more books with the title than in the first answer, e.g.
+      // 羅生門: NDL Search orders them by the reading of the title, so the
+      // book itself can be far down. The rest, up to the 500 NDL Search
+      // gives, is asked for at once and ranked with the first ones; with
+      // more than that the user can add the author or the volume.
+      if (tooMany) return rankAll(titlePage);
 
       // 6. a short query can be the name of an author; only books by
       // someone of that name are kept, not e.g. 鎌倉国宝館 for 国宝.
@@ -364,13 +396,25 @@ class NDLSearchService {
       }
     }
 
-    // 7. parts of the title that are likely spelled right
+    // 7. parts of the title that are likely spelled right. With three or
+    // more, one of them may be misspelled ("賢者の意志"): without the last
+    // one, then without the first (fewer words find the same books and
+    // more, so all of them needn't be tried first; the title search has
+    // used one of the three requests)
     if (!ranked().any((s) => s.base > 0)) {
-      final fragments = searchFragments(parsed.core);
-      if (fragments != null) {
-        final params = NDLSearchParams(title: fragments);
-        primary(params, await run(params));
-        if (failed && merged.isEmpty) return null;
+      final fragments = searchFragmentList(parsed.core);
+      final tries = fragments.length >= 3
+          ? [
+              fragments.sublist(0, fragments.length - 1),
+              fragments.sublist(1),
+            ]
+          : [if (fragments.isNotEmpty) fragments];
+      for (final parts in tries) {
+        final params = NDLSearchParams(title: parts.join(' '));
+        final page = await run(params);
+        if (failed) return merged.isEmpty ? null : done(truncated: tooMany);
+        primary(params, page);
+        if (page != null && page.totalResults > 0) break;
       }
     }
 
@@ -402,11 +446,12 @@ class NDLSearchService {
     void Function(NDLSearchStatus status)? onStatus,
     NDLSearchToken? token, [
     NDLSearchStatus status = const NDLSearchStatus.searching(),
+    int count = blockSize,
   ]) async {
     final uri = Uri.parse(
       '$baseUrl/api/opensearch?${params.query}'
       '&dpid=${Uri.encodeComponent(_dataProviders)}&mediatype=books'
-      '&cnt=$blockSize&idx=${(block - 1) * blockSize + 1}',
+      '&cnt=$count&idx=${(block - 1) * blockSize + 1}',
     );
 
     try {
@@ -419,7 +464,11 @@ class NDLSearchService {
       );
       if (response.statusCode != 200) return null;
 
-      return ndlSearchPageFromXml(utf8.decode(response.bodyBytes));
+      // up to 500 books are about a megabyte of XML: read apart from the
+      // screen so it doesn't stop
+      final body = response.bodyBytes;
+      if (body.length > 256 * 1024) return await compute(_readPage, body);
+      return ndlSearchPageFromXml(utf8.decode(body));
     } catch (e) {
       return null;
     }
@@ -693,6 +742,9 @@ class NDLSearchService {
     });
   }
 }
+
+NDLSearchPage _readPage(Uint8List body) =>
+    ndlSearchPageFromXml(utf8.decode(body));
 
 class _Cancelled implements Exception {
   const _Cancelled();

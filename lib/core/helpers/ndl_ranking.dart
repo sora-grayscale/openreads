@@ -218,10 +218,42 @@ List<NDLScoredResult> rankNDLResults(
   List<NDLSearchResult> results,
   SearchQuery query,
 ) {
-  final scored = [
+  var scored = [
     for (var i = 0; i < results.length; i++)
       scoreNDLResult(results[i], query, index: i),
   ];
+
+  // a search for an author: a book titled with the name but by someone
+  // else is about the author ("宮部みゆき" by 鼎書房), after the author's own.
+  // Only when such books are few next to the author's: a person in many
+  // books' titles is a story read more than the person's own books
+  // ("宮本武蔵" by 吉川英治, "さくら" by 西加奈子)
+  bool byPerson(NDLSearchResult r) {
+    for (var i = 0; i < r.creatorKeys.length; i++) {
+      final reading =
+          i < r.creatorReadings.length ? r.creatorReadings[i] : null;
+      if (_isCreator(r.creatorKeys[i], reading, query.core)) return true;
+    }
+    return false;
+  }
+
+  bool aboutPerson(NDLScoredResult s) =>
+      s.kind == NDLMatchKind.title &&
+      s.base > 85 &&
+      foldTitle(s.result.title) == foldTitle(query.core) &&
+      !byPerson(s.result);
+
+  final byAuthor = scored.where((s) => s.kind == NDLMatchKind.creator).length;
+  final about = scored.where(aboutPerson).length;
+  if (byAuthor >= 2 && about * 10 <= byAuthor) {
+    scored = [
+      for (final s in scored)
+        aboutPerson(s)
+            ? NDLScoredResult(
+                s.result, s.score - (s.base - 85), 85, s.kind, s.index)
+            : s,
+    ];
+  }
 
   String work(NDLSearchResult r) =>
       '${foldTitle(r.title)}/${foldTitle(r.creatorSurname ?? '')}';

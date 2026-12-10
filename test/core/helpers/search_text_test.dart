@@ -85,6 +85,18 @@ void main() {
     expect(similarity('', 'x'), 0);
   });
 
+  test('particles as they sound', () {
+    expect(spokenKana('よるはみじかしあるけよおとめ'), 'よるわみじかしあるけよおとめ');
+    expect(spokenKana('せかいのおわりをさがして'), 'せかいのおわりおさがして');
+    expect(spokenKana('きみへ'), 'きみえ');
+    // は starting a word, in a word, or two of them: not told apart
+    expect(spokenKana('はるのうた'), null);
+    expect(spokenKana('わがはいはねこである'), null);
+    expect(spokenKana('へいせいのうた'), null);
+    expect(spokenKana('はっぱはみどり'), 'はっぱわみどり');
+    expect(spokenKana('夜は短し'), null);
+  });
+
   test('fragments of a title', () {
     expect(searchFragments('成瀬は天下を取りに行く'), '成瀬 天下');
     expect(searchFragments('ノルウェーの森'), 'ノルウェ の森');

@@ -113,6 +113,24 @@ void main() {
     );
   });
 
+  test('a book about an author after the author\'s own books', () {
+    final books = [
+      _book('宮部みゆき', creators: ['鼎書房']),
+      for (var i = 0; i < 10; i++) _book('作品$i', creators: ['宮部みゆき']),
+    ];
+    expect(_order(books, '宮部みゆき').first, isNot('宮部みゆき'));
+  });
+
+  test('a story named after a person before the person\'s own books', () {
+    final books = [
+      for (final v in ['1', '2', '3', '4'])
+        _book('宮本武蔵', creators: ['吉川英治'], volume: v),
+      _book('宮本武蔵', creators: ['司馬遼太郎']),
+      for (var i = 0; i < 4; i++) _book('五輪書$i', creators: ['宮本武蔵']),
+    ];
+    expect(_order(books, '宮本武蔵').first, startsWith('宮本武蔵'));
+  });
+
   test('title and author together', () {
     expect(
       _order([

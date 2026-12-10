@@ -202,17 +202,77 @@ double similarity(String a, String b) {
 }
 
 final _kanjiRun = RegExp(r'[㐀-鿿々]{2,}');
+final _katakanaRun = RegExp(r'[ァ-ヺー・]+');
+
+/// Parts of a title that are likely spelled right, in the order they're
+/// written: the words in kanji, and the pieces of katakana words of 3 or
+/// more letters between ー and ・ ("ハリーポッターと賢者の意志" to "ポッタ",
+/// "賢者", "意志"); else the pieces around ー, ・ and spaces ("ノルウェーの
+/// 森" to "ノルウェ", "の森"). Empty when there's nothing to split.
+List<String> searchFragmentList(String core) {
+  final found = <int, String>{};
+  for (final m in _kanjiRun.allMatches(core)) {
+    found[m.start] = m.group(0)!;
+  }
+  for (final m in _katakanaRun.allMatches(core)) {
+    var offset = m.start;
+    for (final piece in m.group(0)!.split(RegExp(r'[ー・]'))) {
+      if (piece.runes.length >= 3) found[offset] = piece;
+      offset += piece.length + 1;
+    }
+  }
+  final ordered = (found.keys.toList()..sort()).map((k) => found[k]!).toList();
+  if (ordered.length >= 2) return ordered.take(4).toList();
+
+  final pieces =
+      core.split(RegExp(r'[ー・\s]')).where((e) => e.runes.length >= 2).toList();
+  return pieces.length >= 2 ? pieces : const [];
+}
+
+// small kana after は: "はっ", "はゃ" are in a word, not a particle
+final _smallKana = RegExp('[ぁぃぅぇぉっゃゅょゎ]');
+
+/// A title typed in hiragana with the particles は, へ and を as NDL Search
+/// has them in readings, which are written as they sound: "よるはみじかし"
+/// is found as "よるわみじかし". Only what can be told to be a particle
+/// changes: を anywhere, へ at the end of a word, and は when it's the
+/// only one past the start of a word ("わがはいはねこである" can't be told).
+/// Null when there's nothing to change.
+String? spokenKana(String core) {
+  if (!RegExp(r'^[ぁ-ゖァ-ヺー\s]+$').hasMatch(core)) return null;
+  final chars = core.split('');
+  bool wordStart(int i) => i == 0 || chars[i - 1].trim().isEmpty;
+  bool wordEnd(int i) => i == chars.length - 1 || chars[i + 1].trim().isEmpty;
+
+  final ha = [
+    for (var i = 0; i < chars.length; i++)
+      if (chars[i] == 'は' &&
+          !wordStart(i) &&
+          !(i + 1 < chars.length && _smallKana.hasMatch(chars[i + 1])))
+        i,
+  ];
+  var changed = false;
+  for (var i = 0; i < chars.length; i++) {
+    final spoken = chars[i] == 'を'
+        ? 'お'
+        : chars[i] == 'へ' && !wordStart(i) && wordEnd(i)
+            ? 'え'
+            : chars[i] == 'は' && ha.length == 1 && ha.first == i
+                ? 'わ'
+                : null;
+    if (spoken != null) {
+      chars[i] = spoken;
+      changed = true;
+    }
+  }
+  return changed ? chars.join() : null;
+}
 
 /// Parts of a title that are likely spelled right, to search when the
 /// whole title finds nothing: the words in kanji ("成瀬は天下を取りに行く"
 /// to "成瀬 天下"), or else the pieces around ー and ・ ("ノルウェーの森"
 /// to "ノルウェ の森"). Null when there's nothing to split.
 String? searchFragments(String core) {
-  final kanji = _kanjiRun.allMatches(core).map((m) => m.group(0)!).take(3);
-  if (kanji.length >= 2) return kanji.join(' ');
-
-  final pieces =
-      core.split(RegExp(r'[ー・\s]')).where((e) => e.runes.length >= 2).toList();
-  if (pieces.length >= 2) return pieces.join(' ');
-  return null;
+  final fragments = searchFragmentList(core);
+  return fragments.isEmpty ? null : fragments.join(' ');
 }
