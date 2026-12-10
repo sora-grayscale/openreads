@@ -9,6 +9,7 @@ import 'package:openreads/main.dart';
 import 'package:openreads/model/book.dart';
 import 'package:openreads/model/reading_card.dart';
 import 'package:openreads/ui/friends_screen/friend_actions.dart';
+import 'package:openreads/ui/friends_screen/friends_screen.dart';
 import 'package:openreads/ui/friends_screen/friend_widgets.dart';
 
 /// The books on a friend's card, apart from mine
@@ -30,6 +31,16 @@ class FriendShelfScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: Text(card?.fromName ?? ''),
+            actions: [
+              for (final friend in state.friends)
+                if (friend.friendId == friendId)
+                  IconButton(
+                    tooltip: LocaleKeys.open_friend_options.tr(),
+                    icon: const Icon(Icons.info_outline_rounded),
+                    onPressed: () =>
+                        showFriendOptions(context, friend, onShelf: true),
+                  ),
+            ],
             bottom: card != null
                 ? PreferredSize(
                     preferredSize: const Size.fromHeight(20),

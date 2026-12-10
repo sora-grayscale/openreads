@@ -469,4 +469,9 @@ abstract class LocaleKeys {
   static const friend_waiting_key = 'friend_waiting_key';
   static const bookshelf = 'bookshelf';
   static const add_wanted_book = 'add_wanted_book';
+  static const show_more = 'show_more';
+  static const show_all = 'show_all';
+  static const reading_cards = 'reading_cards';
+  static const open_friend_shelf = 'open_friend_shelf';
+  static const open_friend_options = 'open_friend_options';
 }

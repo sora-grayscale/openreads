@@ -27,6 +27,9 @@ import 'package:openreads/ui/books_screen/books_screen.dart';
 import 'package:openreads/ui/display_screen/display_screen.dart';
 import 'package:openreads/ui/friends_screen/card_sync_trigger.dart';
 import 'package:openreads/ui/friends_screen/friends_screen.dart';
+import 'package:openreads/ui/friends_screen/reading_cards_sheet.dart';
+import 'package:openreads/logic/cubit/card_sync_cubit.dart';
+import 'package:openreads/logic/ja/card_sync_state.dart';
 import 'package:openreads/ui/bulk_scan_screen/bulk_scan_screen.dart';
 import 'package:openreads/ui/library_check_screen/library_check_screen.dart';
 import 'package:openreads/ui/search_ol_screen/search_ol_screen.dart';
@@ -432,6 +435,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: const Icon(Icons.search_rounded),
               )
             : const SizedBox(),
+        if (currentPageIndex == _friendsPage) ...[
+          IconButton(
+            onPressed: () => openFriendQr(context),
+            tooltip: LocaleKeys.add_friend_qr.tr(),
+            icon: const Icon(Icons.qr_code_2_rounded),
+          ),
+          // a dot when the last automatic exchange had a problem
+          BlocBuilder<CardSyncCubit, CardSyncState>(
+            buildWhen: (a, b) =>
+                (a.lastError != null) != (b.lastError != null) ||
+                a.enabled != b.enabled,
+            builder: (context, sync) => IconButton(
+              onPressed: () => showReadingCardsSheet(context),
+              tooltip: sync.enabled && sync.lastError != null
+                  ? '${LocaleKeys.reading_cards.tr()}\n'
+                      '${LocaleKeys.auto_exchange_failed.tr()}'
+                  : LocaleKeys.reading_cards.tr(),
+              icon: Badge(
+                isLabelVisible: sync.enabled && sync.lastError != null,
+                child: const Icon(Icons.contact_mail_outlined),
+              ),
+            ),
+          ),
+        ],
         PopupMenuButton<String>(
           onSelected: (_) {},
           itemBuilder: (_) {

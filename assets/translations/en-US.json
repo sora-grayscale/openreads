@@ -464,5 +464,10 @@
     "auto_exchange_no_friends": "Starts when you add a friend with QR",
     "friend_waiting_key": "Their key to receive cards isn't found yet (it comes when they turn on the exchange)",
     "bookshelf": "Bookshelf",
-    "add_wanted_book": "Add a wanted book"
+    "add_wanted_book": "Add a wanted book",
+    "show_more": "Show more",
+    "show_all": "Show all",
+    "reading_cards": "Reading cards",
+    "open_friend_shelf": "Open their shelf",
+    "open_friend_options": "Friend details"
 }
