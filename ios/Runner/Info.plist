@@ -7,17 +7,22 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
     <false/>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<string>ja</string>
 	<key>CFBundleDisplayName</key>
-	<string>Openreads</string>
+	<string>Openreads JA</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ja</string>
+		<string>en</string>
+	</array>
 	<key>CFBundleName</key>
-	<string>openreads</string>
+	<string>Openreads JA</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -34,11 +39,15 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>$(PRODUCT_NAME) would like to use your camera to scan book barcodes and take pictures of book covers</string>
+	<string>本のバーコードを読み取ったり、表紙を撮影したりするためにカメラを使います。</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>$(PRODUCT_NAME) does not use the microphone. The barcode scanner uses only the camera</string>
+	<string>マイクは使いません。バーコードの読み取りにはカメラだけを使います。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>$(PRODUCT_NAME) would like access to your photo gallery to choose the book cover image</string>
+	<string>本の表紙にする画像を選ぶために写真を使います。</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>共有メニューから画像を写真に保存するときに使います。</string>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

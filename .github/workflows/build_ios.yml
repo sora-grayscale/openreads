@@ -1,0 +1,84 @@
+name: Build iOS
+
+# Builds an unsigned IPA of the app (Openreads JA, software.mdev.bookstracker.ja)
+# for sideloading, e.g. with SideStore or AltStore, which sign it with the
+# user's own Apple ID. It's kept as a workflow artifact, not in the release:
+# there is no signed iPhone version yet.
+
+on:
+  push:
+    tags:
+      - 'v*-ja.*'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+  DO_NOT_TRACK: '1'
+  COCOAPODS_DISABLE_STATS: 'true'
+
+jobs:
+  ipa:
+    name: Build an unsigned IPA
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set the version
+        id: version
+        run: |
+          UPSTREAM_VERSION="$(grep '^version:' pubspec.yaml | sed -E 's/version: *([^+]+)\+.*/\1/')"
+          UPSTREAM_BUILD="$(grep '^version:' pubspec.yaml | cut -d '+' -f2)"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            FORK_RELEASE="${GITHUB_REF_NAME##*-ja.}"
+            echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+            echo "file=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            # a build of a branch counts as release 0 of its version
+            FORK_RELEASE=0
+            echo "name=$UPSTREAM_VERSION-ja.dev" >> "$GITHUB_OUTPUT"
+            echo "file=v$UPSTREAM_VERSION-ja.dev-${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
+          fi
+          echo "build=$((UPSTREAM_BUILD * 100 + FORK_RELEASE))" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Flutter
+        uses: ./.github/actions/setup_flutter
+        with:
+          cache: 'false'
+
+      - name: Build the app
+        env:
+          BUILD_NAME: ${{ steps.version.outputs.name }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build }}
+        run: |
+          flutter build ios --release --no-codesign \
+            --build-name "$BUILD_NAME" --build-number "$BUILD_NUMBER"
+
+      - name: Package the IPA
+        env:
+          FILE: ${{ steps.version.outputs.file }}
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa
+          /usr/bin/zip -qry "openreads-$FILE-unsigned.ipa" Payload
+          shasum -a 256 "openreads-$FILE-unsigned.ipa" > SHA256SUMS.txt
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Payload/Runner.app/Info.plist
+
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: openreads-${{ steps.version.outputs.file }}-unsigned-ipa
+          path: |
+            build/ipa/*.ipa
+            build/ipa/SHA256SUMS.txt
+          retention-days: 30
+          if-no-files-found: error

@@ -10,6 +10,10 @@ class SecurePrekeyStore implements PrekeyStore {
   static const _storageKey = 'ja_prekeys';
   static const _storage = FlutterSecureStorage(
     aOptions: AndroidOptions(resetOnError: false),
+    // on this iPhone only: not in iCloud backups or on a new iPhone
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
   );
 
   @override
