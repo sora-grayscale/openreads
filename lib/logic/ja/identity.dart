@@ -25,10 +25,10 @@ class Identity {
     // not wiped on an error, friends would have to add me again
     const storage = FlutterSecureStorage(
       aOptions: AndroidOptions(resetOnError: false),
-    // on this iPhone only: not in iCloud backups or on a new iPhone
-    iOptions: IOSOptions(
-      accessibility: KeychainAccessibility.first_unlock_this_device,
-    ),
+      // on this iPhone only: not in iCloud backups or on a new iPhone
+      iOptions: IOSOptions(
+        accessibility: KeychainAccessibility.first_unlock_this_device,
+      ),
     );
     // an error is thrown, a new key is made only if there is none
     final saved = await storage.read(key: _storageKey);
