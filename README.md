@@ -10,12 +10,12 @@
 
 *A home for the Japanese books you read — and want to read.*
 
-[![最新リリース](https://img.shields.io/github/v/release/sora-grayscale/openreads?label=%E6%9C%80%E6%96%B0%E7%89%88&color=1F3A5F)](https://github.com/sora-grayscale/openreads/releases/latest)
+[![最新リリース](https://img.shields.io/github/v/release/sora-grayscale/yomigoro?label=%E6%9C%80%E6%96%B0%E7%89%88&color=1F3A5F)](https://github.com/sora-grayscale/yomigoro/releases/latest)
 [![License: GPL v2](https://img.shields.io/badge/license-GPL--2.0-1F3A5F)](LICENSE)
 
-<a href='https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22software.mdev.bookstracker.ja%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsora-grayscale%2Fopenreads%22%2C%22author%22%3A%22sora-grayscale%22%2C%22name%22%3A%22%E3%82%88%E3%81%BF%E3%81%94%E3%82%8D%22%2C%22additionalSettings%22%3A%22%7B%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D'><img height=56 alt='Obtainium で入れる' src='https://raw.githubusercontent.com/mateusz-bak/openreads/master/doc/obtainium/get-it-on-obtainium.png'/></a>
+<a href='https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22software.mdev.bookstracker.ja%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsora-grayscale%2Fyomigoro%22%2C%22author%22%3A%22sora-grayscale%22%2C%22name%22%3A%22%E3%82%88%E3%81%BF%E3%81%94%E3%82%8D%22%2C%22additionalSettings%22%3A%22%7B%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D'><img height=56 alt='Obtainium で入れる' src='https://raw.githubusercontent.com/mateusz-bak/openreads/master/doc/obtainium/get-it-on-obtainium.png'/></a>
 &nbsp;
-<a href="https://github.com/sora-grayscale/openreads/releases/latest"><img height=56 alt="APK をダウンロード" src="https://img.shields.io/badge/APK-%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89-F08A3C?style=for-the-badge&logo=android&logoColor=white"/></a>
+<a href="https://github.com/sora-grayscale/yomigoro/releases/latest"><img height=56 alt="APK をダウンロード" src="https://img.shields.io/badge/APK-%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89-F08A3C?style=for-the-badge&logo=android&logoColor=white"/></a>
 
 <img src="doc/media/screens.png" width="760" alt="本棚、共有された本を追加する画面、友達の読書の画面">
 
@@ -67,13 +67,13 @@
 
 ### Android
 
-[Releases](https://github.com/sora-grayscale/openreads/releases/latest) から APK を入れられます。たいていの端末は `arm64-v8a` を選んでください。[Obtainium](https://github.com/ImranR98/Obtainium) を使うと、新しい版が出たときに自動で更新できます（上のボタンか、Obtainium で `https://github.com/sora-grayscale/openreads` を追加）。
+[Releases](https://github.com/sora-grayscale/yomigoro/releases/latest) から APK を入れられます。たいていの端末は `arm64-v8a` を選んでください。[Obtainium](https://github.com/ImranR98/Obtainium) を使うと、新しい版が出たときに自動で更新できます（上のボタンか、Obtainium で `https://github.com/sora-grayscale/yomigoro` を追加）。
 
 本家の Openreads とは別のアプリ（`software.mdev.bookstracker.ja`）なので、並べて入れられます。
 
 ### iPhone
 
-準備中です（[#31](https://github.com/sora-grayscale/openreads/issues/31)）。
+準備中です（[#31](https://github.com/sora-grayscale/yomigoro/issues/31)）。
 
 ### Openreads から移る
 
@@ -108,8 +108,8 @@ Openreads の「設定 › バックアップ」でバックアップを作り�
 ## 開発
 
 ```sh
-git clone --recurse-submodules https://github.com/sora-grayscale/openreads.git
-cd openreads
+git clone --recurse-submodules https://github.com/sora-grayscale/yomigoro.git
+cd yomigoro
 ./submodules/flutter/bin/flutter run
 ```
 
@@ -119,10 +119,10 @@ cd openreads
 - アイコンは `tool/make_icons.py` で作っています。
 - `v<本家のバージョン>-ja.<番号>`（例：`v2.13.0-ja.21`）のタグを push すると、GitHub Actions が APK をビルド・署名して Releases に公開します。
 
-要望や不具合は [Issues](https://github.com/sora-grayscale/openreads/issues) にどうぞ。
+要望や不具合は [Issues](https://github.com/sora-grayscale/yomigoro/issues) にどうぞ。
 
 ## ライセンスと謝辞
 
-GNU General Public License v2.0（[LICENSE](LICENSE)）です。各リリースのソースコードは [Releases](https://github.com/sora-grayscale/openreads/releases) から、Openreads からの変更点は git の履歴から確認できます。
+GNU General Public License v2.0（[LICENSE](LICENSE)）です。各リリースのソースコードは [Releases](https://github.com/sora-grayscale/yomigoro/releases) から、Openreads からの変更点は git の履歴から確認できます。
 
 よみごろは、[Mateusz Bąk](https://github.com/mateusz-bak) さんと貢献者の皆さんによる [Openreads](https://github.com/mateusz-bak/openreads) をもとにしています。Openreads は [Google Play](https://play.google.com/store/apps/details?id=software.mdev.bookstracker)、[F-Droid](https://f-droid.org/packages/software.mdev.bookstracker)、[App Store](https://apps.apple.com/app/id6476542305) で配布されていて、[GitHub Sponsors](https://github.com/sponsors/mateusz-bak) から支援できます。

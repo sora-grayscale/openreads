@@ -38,7 +38,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   static const licence = 'GNU General Public Licence v2.0';
-  static const repoUrl = 'https://github.com/sora-grayscale/openreads';
+  static const repoUrl = 'https://github.com/sora-grayscale/yomigoro';
   // the app this one is built on
   static const upstreamRepoUrl = 'https://github.com/mateusz-bak/openreads';
   static const releasesUrl = '$repoUrl/releases';
