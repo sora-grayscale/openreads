@@ -474,4 +474,5 @@ abstract class LocaleKeys {
   static const reading_cards = 'reading_cards';
   static const open_friend_shelf = 'open_friend_shelf';
   static const open_friend_options = 'open_friend_options';
+  static const book_status_wanted = 'book_status_wanted';
 }

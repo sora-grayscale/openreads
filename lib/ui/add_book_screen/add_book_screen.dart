@@ -271,27 +271,6 @@ class _AddBookScreenState extends State<AddBookScreen> {
     );
   }
 
-  // a book to read later that isn't owned yet, kept as a tag
-  Widget _buildWantedSwitch() {
-    return BlocBuilder<EditBookCubit, Book>(
-      builder: (context, book) {
-        if (book.status != BookStatus.forLater) return const SizedBox();
-
-        return SwitchListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-          title: Text(LocaleKeys.wanted_book.tr()),
-          subtitle: Text(LocaleKeys.wanted_book_description.tr()),
-          value: hasTag(book, wantTag),
-          onChanged: (wanted) {
-            final updated = book.copyWith();
-            updated.tags = tagsWith(book, wantTag, added: wanted);
-            context.read<EditBookCubit>().setBook(updated);
-          },
-        );
-      },
-    );
-  }
-
   // e.g. a book bought twice, or a volume that was already added
   Future<bool> _confirmIfAlreadyInLibrary(Book book) async {
     final duplicates = findDuplicates(book, await bookCubit.allBooks.first);
@@ -725,7 +704,6 @@ class _AddBookScreenState extends State<AddBookScreen> {
                   animDuration: _animDuration,
                   defaultHeight: Constants.formHeight,
                 ),
-                _buildWantedSwitch(),
                 const SizedBox(height: 10),
                 BookRatingBar(animDuration: _animDuration),
                 BlocBuilder<EditBookCubit, Book>(

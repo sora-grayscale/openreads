@@ -27,12 +27,25 @@ class EditBookCubit extends Cubit<Book> {
     return bookID;
   }
 
+  /// 積読 is a book I have: choosing it again for a wanted book means it
+  /// was bought
   void setStatus(BookStatus status) {
-    final book = withoutWantIfNotForLater(state.copyWith(status: status));
+    final book = state.copyWith(status: status);
+    if (hasTag(book, wantTag)) {
+      book.tags = tagsWith(book, wantTag, added: false);
+    }
     // the page read is of the reading in progress
     if (status == BookStatus.read || status == BookStatus.forLater) {
       book.currentPage = null;
     }
+    emit(book);
+  }
+
+  /// A book I want and don't have yet: for later, with the ほしい tag
+  void setWanted() {
+    final book = state.copyWith(status: BookStatus.forLater);
+    book.tags = tagsWith(state, wantTag, added: true);
+    book.currentPage = null;
     emit(book);
   }
 

@@ -442,5 +442,6 @@
     "show_all": "すべて見る",
     "reading_cards": "読書カード",
     "open_friend_shelf": "本棚を見る",
-    "open_friend_options": "友達の詳細"
+    "open_friend_options": "友達の詳細",
+    "book_status_wanted": "ほしい"
 }

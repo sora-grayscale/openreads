@@ -29,6 +29,9 @@ class BookScreen extends StatelessWidget {
     context.read<CurrentBookCubit>().setBook(book);
   }
 
+  bool _isWanted(Book book) =>
+      book.status == BookStatus.forLater && hasTag(book, wantTag);
+
   IconData? _decideStatusIcon(BookStatus? status) {
     if (status == BookStatus.read) {
       return Icons.done;
@@ -400,11 +403,16 @@ class BookScreen extends StatelessWidget {
   BookStatusDetail _buildStatusDetail(Book state, BuildContext context) {
     return BookStatusDetail(
       book: state,
-      statusIcon: _decideStatusIcon(state.status),
-      statusText: _decideStatusText(
-        state.status,
-        context,
-      ),
+      // ほしい is a status of its own on the edit screen
+      statusIcon: _isWanted(state)
+          ? Icons.bookmark_border_rounded
+          : _decideStatusIcon(state.status),
+      statusText: _isWanted(state)
+          ? LocaleKeys.book_status_wanted.tr()
+          : _decideStatusText(
+              state.status,
+              context,
+            ),
       onLikeTap: () => _onLikeTap(context, state),
       showChangeStatus: (state.status == BookStatus.inProgress ||
           state.status == BookStatus.forLater ||

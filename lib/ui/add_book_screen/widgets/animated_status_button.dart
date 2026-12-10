@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:openreads/core/constants/enums/enums.dart';
 import 'package:openreads/core/themes/app_theme.dart';
 
 class AnimatedStatusButton extends StatelessWidget {
@@ -7,37 +6,28 @@ class AnimatedStatusButton extends StatelessWidget {
     super.key,
     required Duration duration,
     required this.height,
+    required this.width,
     required this.onPressed,
     required this.icon,
     required this.text,
     required this.isSelected,
-    required this.currentStatus,
   }) : _duration = duration;
 
   final Duration _duration;
 
   final double height;
+  final double width;
   final Function() onPressed;
   final IconData icon;
   final String text;
   final bool isSelected;
-  final BookStatus? currentStatus;
 
   @override
   Widget build(BuildContext context) {
-    double width = MediaQuery.of(context).size.width - 50;
-    final selectedWidth = (2 / 5) * width;
-    final unselectedWidth = (1 / 5) * width;
-    final defaultWidth = (1 / 4) * width;
-
     return AnimatedContainer(
       duration: _duration,
       height: height,
-      width: currentStatus == null
-          ? defaultWidth
-          : isSelected
-              ? selectedWidth
-              : unselectedWidth,
+      width: width,
       alignment: Alignment.center,
       child: InkWell(
         customBorder: RoundedRectangleBorder(
@@ -56,19 +46,21 @@ class AnimatedStatusButton extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.all(2),
+            // the icon and the name shrink together, so big text
+            // fits the height too
             child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Icon(
-                    icon,
-                    color: isSelected
-                        ? Theme.of(context).colorScheme.onPrimary
-                        : null,
-                  ),
-                  FittedBox(
-                    child: Text(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      icon,
+                      color: isSelected
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : null,
+                    ),
+                    Text(
                       text,
                       maxLines: 1,
                       style: TextStyle(
@@ -78,8 +70,8 @@ class AnimatedStatusButton extends StatelessWidget {
                             : null,
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
