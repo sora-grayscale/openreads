@@ -14,6 +14,8 @@ String _fixture(String name) => File('test/fixtures/$name').readAsStringSync();
 
 NDLSearchService _serviceReturning(String body, {int statusCode = 200}) {
   return NDLSearchService(
+    minSpacing: Duration.zero,
+    delay: (_) async {},
     client: MockClient(
       (_) async => http.Response.bytes(utf8.encode(body), statusCode),
     ),
@@ -21,6 +23,8 @@ NDLSearchService _serviceReturning(String body, {int statusCode = 200}) {
 }
 
 void main() {
+  setUp(NDLSearchService.resetForTesting);
+
   group('isJapaneseISBN', () {
     test('accepts ISBN-13 and ISBN-10 of the Japanese group', () {
       expect(NDLSearchService.isJapaneseISBN('9784101010014'), true);
@@ -145,6 +149,7 @@ void main() {
     test('sends the ISBN and the data providers', () async {
       late Uri requested;
       final service = NDLSearchService(
+        minSpacing: Duration.zero,
         client: MockClient((request) async {
           requested = request.url;
           return http.Response.bytes(
@@ -199,6 +204,7 @@ void main() {
 
     test('returns null when there is no connection', () async {
       final service = NDLSearchService(
+        minSpacing: Duration.zero,
         client: MockClient(
           (_) async => throw http.ClientException('Connection failed'),
         ),
@@ -209,6 +215,7 @@ void main() {
 
     test('returns null when the request times out', () async {
       final service = NDLSearchService(
+        minSpacing: Duration.zero,
         client: MockClient((_) => Completer<http.Response>().future),
         timeout: const Duration(milliseconds: 10),
       );

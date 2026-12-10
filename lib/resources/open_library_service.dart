@@ -34,7 +34,7 @@ class OpenLibraryService {
     final limitParam = '&limit=$limit';
 
     final uri = Uri.parse(
-      '$baseUrl/search.json?$searchTypeParam=$query$limitParam$offsetParam$modeParam$fieldsParam',
+      '$baseUrl/search.json?$searchTypeParam=${Uri.encodeQueryComponent(query)}$limitParam$offsetParam$modeParam$fieldsParam',
     );
 
     final response = await get(uri);

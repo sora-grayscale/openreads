@@ -18,7 +18,8 @@ MockClient _respondAfter(Duration delay, http.Response Function() response) =>
 
 NDLSearchService _ndl(MockClient client) => NDLSearchService(
       client: client,
-      retryDelay: const Duration(milliseconds: 10),
+      backoff: const [Duration(milliseconds: 10)],
+      minSpacing: Duration.zero,
     );
 
 OpenBDService _openBD(MockClient client) => OpenBDService(client: client);
@@ -27,6 +28,8 @@ const _fast = Duration(milliseconds: 5);
 const _slow = Duration(milliseconds: 300);
 
 void main() {
+  setUp(NDLSearchService.resetForTesting);
+
   group('openBDResultFromJson', () {
     final json = _fixture('openbd.json');
 

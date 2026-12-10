@@ -78,14 +78,31 @@ class _SearchOLScreenState extends State<SearchOLScreen>
 
   // Japanese keyword searches use NDL Search, its results are shown with
   // the Open Library list items made from them
-  static const _ndlPageSize = 20;
   final _ndlResults = Map<OLSearchResultDoc, NDLSearchResult>.identity();
 
   // the user chose Open Library after NDL Search couldn't be reached
   String? _openLibrarySearchTerm;
 
-  // the field the first page of a general search found books in
-  NDLSearchField _ndlGeneralSearchField = NDLSearchField.any;
+  // the first results of an NDL Search search, and which request the
+  // next ones come from when scrolling down
+  NDLRankedSearch? _ndlSearch;
+  final _ndlShown = <String>{};
+  NDLSearchToken? _ndlToken;
+  String? _ndlTokenKey;
+  Future<NDLRankedSearch?>? _ndlPending;
+  // the block of 100 results to fetch when scrolling further
+  int _ndlNextBlock = 2;
+  // the search was stopped with the cancel button
+  bool _ndlStopped = false;
+  // changes when the list is about to show another search, so the
+  // answers of the previous one aren't written to the screen
+  int _ndlGeneration = 0;
+
+  // what the search is doing while the user waits, null when it's done
+  final _ndlStatus = ValueNotifier<NDLSearchStatus?>(null);
+
+  // the user asked to search loosely or by author when nothing was found
+  NDLSearchMode? _ndlModeChosen;
 
   bool searchActivated = false;
   bool _searchingISBN = false;
@@ -277,8 +294,14 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     if (searchTerm != null &&
         searchTerm != _openLibrarySearchTerm &&
         NDLSearchService.isJapaneseQuery(searchTerm)) {
-      return _fetchNDLPage(pageKey, searchTerm, searchTimestampSaved);
+      return _fetchNDLPage(
+        pageKey,
+        searchTerm,
+        searchTimestampSaved,
+        _ndlGeneration,
+      );
     }
+    _leaveNDLSearch(stop: true);
 
     try {
       if (_searchTerm == null) return [];
@@ -307,52 +330,81 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     }
   }
 
+  NDLSearchMode get _ndlMode {
+    final chosen = _ndlModeChosen;
+    if (chosen != null) return chosen;
+    final searchType = _getOLSearchTypeEnum(
+      context.read<OpenLibrarySearchBloc>().state,
+    );
+    return searchType == OLSearchType.title
+        ? NDLSearchMode.title
+        : searchType == OLSearchType.author
+            ? NDLSearchMode.author
+            : NDLSearchMode.general;
+  }
+
   Future<List<OLSearchResultDoc>> _fetchNDLPage(
     int pageKey,
     String searchTerm,
     int searchTimestampSaved,
+    int generation,
   ) async {
-    // NDL Search returns only the first 500 results
-    final total = numberOfResults;
-    if (pageKey > 1 &&
-        total != null &&
-        (pageKey - 1) * _ndlPageSize >= min(total, 500)) {
+    bool stale() =>
+        !mounted ||
+        searchTimestamp != searchTimestampSaved ||
+        generation != _ndlGeneration;
+
+    if (pageKey > 1) return _fetchMoreNDL(searchTerm, stale);
+
+    // a new search stops the one in progress; the same search again
+    // waits for its answers instead of asking NDL Search again
+    final key = '$_ndlMode/$searchTerm';
+    var token = _ndlToken;
+    var pending = _ndlPending;
+    if (key != _ndlTokenKey ||
+        token == null ||
+        token.cancelled ||
+        pending == null) {
+      _ndlToken?.cancel();
+      final newToken = NDLSearchToken();
+      token = newToken;
+      _ndlToken = newToken;
+      _ndlTokenKey = key;
+      _ndlStatus.value = const NDLSearchStatus.searching();
+      pending = NDLSearchService().searchBooks(
+        query: searchTerm,
+        mode: _ndlMode,
+        token: newToken,
+        onStatus: (status) {
+          if (mounted && identical(newToken, _ndlToken)) {
+            _ndlStatus.value = status;
+          }
+        },
+      );
+      _ndlPending = pending;
+    }
+
+    final search = await pending;
+    if (identical(pending, _ndlPending)) _ndlPending = null;
+    if (mounted && identical(token, _ndlToken)) _ndlStatus.value = null;
+    if (stale()) return [];
+    if (token.cancelled) {
+      // stopped with the cancel button: offer to search again
+      if (identical(token, _ndlToken)) setState(() => _ndlStopped = true);
       return [];
     }
 
-    final searchType = _getOLSearchTypeEnum(
-      context.read<OpenLibrarySearchBloc>().state,
-    );
-    final isGeneral =
-        searchType != OLSearchType.title && searchType != OLSearchType.author;
-    final page = isGeneral && pageKey == 1
-        ? await NDLSearchService().searchGeneral(
-            query: searchTerm,
-            pageSize: _ndlPageSize,
-          )
-        : await NDLSearchService().search(
-            query: searchTerm,
-            field: searchType == OLSearchType.title
-                ? NDLSearchField.title
-                : searchType == OLSearchType.author
-                    ? NDLSearchField.creator
-                    : _ndlGeneralSearchField,
-            page: pageKey,
-            pageSize: _ndlPageSize,
-          );
-
-    // a new search was started in the meantime
-    if (!mounted || searchTimestamp != searchTimestampSaved) return [];
-
-    if (page == null) {
-      // the list shows an error with a button to try again
-      if (pageKey > 1) throw Exception('NDL Search could not be reached');
-
+    if (search == null) {
       final choice = await _askWhenJapaneseSearchFailed();
-      if (!mounted || searchTimestamp != searchTimestampSaved) return [];
+      if (stale()) return [];
 
       if (choice == _JapaneseSearchFailedChoice.tryAgain) {
-        return _fetchNDLPage(pageKey, searchTerm, searchTimestampSaved);
+        return _fetchNDLPage(
+          pageKey,
+          searchTerm,
+          searchTimestampSaved,
+          generation,
+        );
       } else if (choice == _JapaneseSearchFailedChoice.searchOpenLibrary) {
         _openLibrarySearchTerm = searchTerm;
         return _fetchPage(pageKey);
@@ -361,11 +413,53 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     }
 
     setState(() {
-      numberOfResults = page.totalResults;
-      if (isGeneral && pageKey == 1) _ndlGeneralSearchField = page.field;
+      _ndlSearch = search;
+      _ndlNextBlock = 2;
+      numberOfResults = max(search.total, search.items.length);
     });
+    return _ndlItems(search.items.map((e) => e.result));
+  }
 
-    return page.items.map((result) {
+  // the next 100 results when scrolling past the ones shown
+  Future<List<OLSearchResultDoc>> _fetchMoreNDL(
+    String searchTerm,
+    bool Function() stale,
+  ) async {
+    final search = _ndlSearch;
+    final next = search?.next;
+    if (search == null || next == null) return [];
+
+    // a block can have only books already shown, e.g. the other copies of
+    // one book: go on to the next block instead of stopping there
+    while (true) {
+      final block = _ndlNextBlock;
+      // NDL Search returns only the first 500 results
+      if ((block - 1) * NDLSearchService.blockSize >= min(search.total, 500)) {
+        return [];
+      }
+
+      final more = await NDLSearchService().searchMore(
+        query: searchTerm,
+        params: next,
+        block: block,
+        token: _ndlToken,
+      );
+      if (stale() || !identical(search, _ndlSearch)) return [];
+      // the list shows an error with a button to try again
+      if (more == null) throw Exception('NDL Search could not be reached');
+      _ndlNextBlock = block + 1;
+
+      final items = _ndlItems(more.map((e) => e.result));
+      if (items.isNotEmpty || more.isEmpty) return items;
+    }
+  }
+
+  // results not shown yet, as the list items of the search screen
+  List<OLSearchResultDoc> _ndlItems(Iterable<NDLSearchResult> results) {
+    final items = <OLSearchResultDoc>[];
+    for (final result in results) {
+      if (!_ndlShown.add(NDLSearchService.resultKey(result))) continue;
+
       final item = OLSearchResultDoc(
         title: result.title,
         subtitle: result.subtitle,
@@ -374,14 +468,44 @@ class _SearchOLScreenState extends State<SearchOLScreen>
         medianPages: result.pages,
       );
       _ndlResults[item] = result;
-      return item;
-    }).toList();
+      items.add(item);
+    }
+    return items;
+  }
+
+  // the list is about to show another search; [stop] also stops the
+  // NDL Search in progress, when the next search doesn't use it
+  void _leaveNDLSearch({bool stop = false}) {
+    _ndlGeneration++;
+    if (!stop) return;
+    _ndlToken?.cancel();
+    _ndlToken = null;
+    _ndlTokenKey = null;
+    _ndlPending = null;
+    _ndlStatus.value = null;
+  }
+
+  void _searchNDLAgain(NDLSearchMode mode) {
+    _leaveNDLSearch();
+    setState(() {
+      _ndlModeChosen = mode;
+      _ndlStopped = false;
+    });
+    _ndlResults.clear();
+    _ndlShown.clear();
+    _ndlSearch = null;
+    _pagingController.refresh();
   }
 
   void _startNewSearch() {
     if (_searchController.text.isEmpty) return;
+    _leaveNDLSearch();
 
     _ndlResults.clear();
+    _ndlShown.clear();
+    _ndlSearch = null;
+    _ndlModeChosen = null;
+    _ndlStopped = false;
     _openLibrarySearchTerm = null;
 
     FocusManager.instance.primaryFocus?.unfocus();
@@ -399,6 +523,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     final text = _searchController.text;
     if (context.read<OpenLibrarySearchBloc>().state is OpenLibrarySearchISBN ||
         isISBN(text)) {
+      _leaveNDLSearch(stop: true);
       _searchByISBN(normalizeISBN(text) ?? text.replaceAll('-', '').trim());
     } else {
       _searchTerm = _searchController.text;
@@ -535,6 +660,7 @@ class _SearchOLScreenState extends State<SearchOLScreen>
   }
 
   void _searchISBN(String isbn) {
+    _leaveNDLSearch(stop: true);
     setState(() {
       _searchingISBNError = false;
       searchActivated = true;
@@ -661,6 +787,8 @@ class _SearchOLScreenState extends State<SearchOLScreen>
 
   @override
   void dispose() {
+    _ndlToken?.cancel();
+    _ndlStatus.dispose();
     _searchController.dispose();
     _pagingController.dispose();
     super.dispose();
@@ -724,7 +852,12 @@ class _SearchOLScreenState extends State<SearchOLScreen>
                 _buildFirstPageProgressIndicator(context),
             newPageProgressIndicatorBuilder: (_) =>
                 _buildNewPageProgressIndicator(context),
-            noItemsFoundIndicatorBuilder: (_) => _buildNoItemsFoundIndicator(),
+            noItemsFoundIndicatorBuilder: (_) => _isNDLSearch
+                ? _buildNDLNotFound(noResults: true)
+                : _buildNoItemsFoundIndicator(),
+            noMoreItemsIndicatorBuilder: (_) => _isNDLSearch
+                ? _buildNDLNotFound(noResults: false)
+                : const SizedBox(),
             itemBuilder: (context, item, index) => _buildResultCard(item),
           ),
         ),
@@ -732,17 +865,120 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     );
   }
 
-  Center _buildFirstPageProgressIndicator(BuildContext context) {
+  Widget _buildFirstPageProgressIndicator(BuildContext context) {
     return Center(
-      child: Platform.isIOS
-          ? CupertinoActivityIndicator(
-              radius: 20,
-              color: Theme.of(context).colorScheme.primary,
-            )
-          : LoadingAnimationWidget.staggeredDotsWave(
-              color: Theme.of(context).colorScheme.primary,
-              size: 42,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Platform.isIOS
+                ? CupertinoActivityIndicator(
+                    radius: 20,
+                    color: Theme.of(context).colorScheme.primary,
+                  )
+                : LoadingAnimationWidget.staggeredDotsWave(
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 42,
+                  ),
+            ValueListenableBuilder<NDLSearchStatus?>(
+              valueListenable: _ndlStatus,
+              builder: (context, status, _) => status == null
+                  ? const SizedBox()
+                  : NDLSearchWaiting(
+                      status: status,
+                      onCancel: () {
+                        _ndlToken?.cancel();
+                        _ndlStatus.value = null;
+                      },
+                    ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  bool get _isNDLSearch {
+    final term = _searchTerm;
+    return term != null &&
+        term != _openLibrarySearchTerm &&
+        NDLSearchService.isJapaneseQuery(term);
+  }
+
+  // when the book isn't in the results: search loosely, by author, or
+  // add it by hand
+  Widget _buildNDLNotFound({required bool noResults}) {
+    final mode = _ndlMode;
+    final theme = Theme.of(context);
+    if (_ndlStopped) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              LocaleKeys.ndl_search_stopped.tr(),
+              style: theme.textTheme.titleSmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            FilledButton.tonal(
+              onPressed: () {
+                _leaveNDLSearch();
+                setState(() => _ndlStopped = false);
+                _pagingController.refresh();
+              },
+              child: Text(LocaleKeys.try_again.tr()),
+            ),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            noResults
+                ? LocaleKeys.no_search_results.tr()
+                : LocaleKeys.book_not_in_results.tr(),
+            style: theme.textTheme.titleSmall,
+            textAlign: TextAlign.center,
+          ),
+          if (_ndlSearch?.truncated == true) ...[
+            const SizedBox(height: 8),
+            Text(
+              LocaleKeys.ndl_too_many_results.tr(),
+              style: theme.textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (mode != NDLSearchMode.fuzzy)
+                FilledButton.tonal(
+                  onPressed: () => _searchNDLAgain(NDLSearchMode.fuzzy),
+                  child: Text(LocaleKeys.search_loosely.tr()),
+                ),
+              if (mode != NDLSearchMode.author)
+                FilledButton.tonal(
+                  onPressed: () => _searchNDLAgain(NDLSearchMode.author),
+                  child: Text(LocaleKeys.search_as_author.tr()),
+                ),
+              OutlinedButton(
+                onPressed: _addBookManually,
+                child: Text(LocaleKeys.add_manually.tr()),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -858,7 +1094,16 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     );
   }
 
-  SingleChildRenderObjectWidget _buildNumberOfResults() {
+  Widget _buildNumberOfResults() {
+    if (_isNDLSearch && _ndlSearch?.truncated == true) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Text(
+          LocaleKeys.ndl_too_many_results.tr(),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      );
+    }
     return (numberOfResults != null && numberOfResults! != 0)
         ? Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 20),

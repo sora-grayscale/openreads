@@ -1,0 +1,361 @@
+[
+ {
+  "params": {
+   "any": "かがみの弧城"
+  },
+  "cnt": 20,
+  "file": "r00.xml.gz"
+ },
+ {
+  "params": {
+   "any": "成瀬は天下を取りに行く"
+  },
+  "cnt": 20,
+  "file": "r01.xml.gz"
+ },
+ {
+  "params": {
+   "any": "斎藤孝 声に出して読みたい日本語"
+  },
+  "cnt": 20,
+  "file": "r02.xml.gz"
+ },
+ {
+  "params": {
+   "any": "葬送のフリーレン 13巻"
+  },
+  "cnt": 20,
+  "file": "r03.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "Re:ゼロから始める異世界生活 1"
+  },
+  "cnt": 20,
+  "file": "r04.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "かがみのこじょう"
+  },
+  "cnt": 20,
+  "file": "r05.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "かがみの弧城"
+  },
+  "cnt": 20,
+  "file": "r06.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "こころ 夏目漱石"
+  },
+  "cnt": 20,
+  "file": "r07.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "ちんもくのはる"
+  },
+  "cnt": 20,
+  "file": "r08.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "カフネ"
+  },
+  "cnt": 20,
+  "file": "r09.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "ノルウェーの森"
+  },
+  "cnt": 20,
+  "file": "r10.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "ハリーポッター 賢者の石"
+  },
+  "cnt": 20,
+  "file": "r11.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "君の膵臓"
+  },
+  "cnt": 20,
+  "file": "r12.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "国宝"
+  },
+  "cnt": 20,
+  "file": "r13.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "成瀬は天下を取りに行く"
+  },
+  "cnt": 20,
+  "file": "r14.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "斎藤孝 声に出して読みたい日本語"
+  },
+  "cnt": 20,
+  "file": "r15.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "村上春樹"
+  },
+  "cnt": 100,
+  "file": "r16.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "葬送のフリーレン 13"
+  },
+  "cnt": 20,
+  "file": "r17.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "葬送のフリーレン 13巻"
+  },
+  "cnt": 20,
+  "file": "r18.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "薬屋のひとりごと 1"
+  },
+  "cnt": 20,
+  "file": "r19.xml.gz"
+ },
+ {
+  "params": {
+   "creator": "５２ヘルツのクジラたち"
+  },
+  "cnt": 20,
+  "file": "r20.xml.gz"
+ },
+ {
+  "params": {
+   "title": "52ヘルツのクジラたち"
+  },
+  "cnt": 100,
+  "file": "r21.xml.gz"
+ },
+ {
+  "params": {
+   "title": "Re:ゼロから始める異世界生活 1"
+  },
+  "cnt": 100,
+  "file": "r22.xml.gz"
+ },
+ {
+  "params": {
+   "title": "かがみのこじょう"
+  },
+  "cnt": 100,
+  "file": "r23.xml.gz"
+ },
+ {
+  "params": {
+   "title": "かがみの弧城"
+  },
+  "cnt": 20,
+  "file": "r24.xml.gz"
+ },
+ {
+  "params": {
+   "title": "こころ",
+   "creator": "夏目漱石"
+  },
+  "cnt": 100,
+  "file": "r25.xml.gz"
+ },
+ {
+  "params": {
+   "title": "こころ 夏目漱石"
+  },
+  "cnt": 100,
+  "file": "r26.xml.gz"
+ },
+ {
+  "params": {
+   "title": "ちんもくのはる"
+  },
+  "cnt": 100,
+  "file": "r27.xml.gz"
+ },
+ {
+  "params": {
+   "title": "イン・ザ・メガチャーチ"
+  },
+  "cnt": 100,
+  "file": "r28.xml.gz"
+ },
+ {
+  "params": {
+   "title": "カフネ"
+  },
+  "cnt": 100,
+  "file": "r29.xml.gz"
+ },
+ {
+  "params": {
+   "title": "ノルウェ の森"
+  },
+  "cnt": 100,
+  "file": "r30.xml.gz"
+ },
+ {
+  "params": {
+   "title": "ノルウェイの森"
+  },
+  "cnt": 100,
+  "file": "r31.xml.gz"
+ },
+ {
+  "params": {
+   "title": "ノルウェーの森"
+  },
+  "cnt": 100,
+  "file": "r32.xml.gz"
+ },
+ {
+  "params": {
+   "title": "ハリーポッター 賢者の石"
+  },
+  "cnt": 100,
+  "file": "r33.xml.gz"
+ },
+ {
+  "params": {
+   "title": "君たちはどう生きるか"
+  },
+  "cnt": 100,
+  "file": "r34.xml.gz"
+ },
+ {
+  "params": {
+   "title": "君の膵臓"
+  },
+  "cnt": 100,
+  "file": "r35.xml.gz"
+ },
+ {
+  "params": {
+   "title": "国宝"
+  },
+  "cnt": 100,
+  "file": "r36.xml.gz"
+ },
+ {
+  "params": {
+   "title": "声に出して読みたい日本語",
+   "creator": "斎藤孝"
+  },
+  "cnt": 100,
+  "file": "r37.xml.gz"
+ },
+ {
+  "params": {
+   "title": "嫌われる勇気"
+  },
+  "cnt": 100,
+  "file": "r38.xml.gz"
+ },
+ {
+  "params": {
+   "title": "成瀬 天下"
+  },
+  "cnt": 100,
+  "file": "r39.xml.gz"
+ },
+ {
+  "params": {
+   "title": "成瀬は天下を取りにいく"
+  },
+  "cnt": 100,
+  "file": "r40.xml.gz"
+ },
+ {
+  "params": {
+   "title": "成瀬は天下を取りに行く"
+  },
+  "cnt": 100,
+  "file": "r41.xml.gz"
+ },
+ {
+  "params": {
+   "title": "推し、燃ゆ"
+  },
+  "cnt": 100,
+  "file": "r42.xml.gz"
+ },
+ {
+  "params": {
+   "title": "推し燃ゆ"
+  },
+  "cnt": 100,
+  "file": "r43.xml.gz"
+ },
+ {
+  "params": {
+   "title": "斎藤孝 声に出して読みたい日本語"
+  },
+  "cnt": 100,
+  "file": "r44.xml.gz"
+ },
+ {
+  "params": {
+   "title": "村上春樹"
+  },
+  "cnt": 100,
+  "file": "r45.xml.gz"
+ },
+ {
+  "params": {
+   "title": "葬送のフリーレン"
+  },
+  "cnt": 50,
+  "file": "r46.xml.gz"
+ },
+ {
+  "params": {
+   "title": "葬送のフリーレン 13"
+  },
+  "cnt": 100,
+  "file": "r47.xml.gz"
+ },
+ {
+  "params": {
+   "title": "葬送のフリーレン 13巻"
+  },
+  "cnt": 20,
+  "file": "r48.xml.gz"
+ },
+ {
+  "params": {
+   "title": "薬屋のひとりごと 1"
+  },
+  "cnt": 100,
+  "file": "r49.xml.gz"
+ },
+ {
+  "params": {
+   "title": "５２ヘルツのクジラたち"
+  },
+  "cnt": 20,
+  "file": "r50.xml.gz"
+ }
+]

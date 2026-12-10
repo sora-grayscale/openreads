@@ -475,4 +475,12 @@ abstract class LocaleKeys {
   static const open_friend_shelf = 'open_friend_shelf';
   static const open_friend_options = 'open_friend_options';
   static const book_status_wanted = 'book_status_wanted';
+  static const ndl_searching = 'ndl_searching';
+  static const ndl_searching_authors = 'ndl_searching_authors';
+  static const ndl_busy_retrying = 'ndl_busy_retrying';
+  static const ndl_too_many_results = 'ndl_too_many_results';
+  static const book_not_in_results = 'book_not_in_results';
+  static const search_loosely = 'search_loosely';
+  static const search_as_author = 'search_as_author';
+  static const ndl_search_stopped = 'ndl_search_stopped';
 }

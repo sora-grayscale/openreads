@@ -283,7 +283,7 @@
     "book_data_sources": "書誌データの出典",
     "book_data_sources_description": "Open Library、日本の本は国立国会図書館サーチ（NDLサーチ）の API（CC BY 4.0）、openBD、版元ドットコムの書影",
     "japanese_book_search_failed": "NDLサーチに接続できませんでした",
-    "japanese_book_search_failed_description": "Open Library には日本の本がローマ字でしか登録されていないことがよくあります。NDLサーチは一時的にアクセスを制限することがあるため、もう一度試すとたいてい見つかります。",
+    "japanese_book_search_failed_description": "NDLサーチが混み合っているか、つながりません。何度か試しましたが答えがありませんでした。少し待ってからもう一度試してください。Open Library には日本の本がローマ字でしか登録されていないことがよくあります。",
     "search_open_library": "Open Library で探す",
     "loading_more_book_details": "NDLサーチからページ数などを取得しています…",
     "group_books_by": "まとめて表示",
@@ -443,5 +443,13 @@
     "reading_cards": "読書カード",
     "open_friend_shelf": "本棚を見る",
     "open_friend_options": "友達の詳細",
-    "book_status_wanted": "ほしい"
+    "book_status_wanted": "ほしい",
+    "ndl_searching": "国立国会図書館サーチで検索しています。初めて検索する言葉は1分ほどかかることがあります。",
+    "ndl_searching_authors": "著者名でも探しています…",
+    "ndl_busy_retrying": "NDLサーチが混み合っています。{}秒後にもう一度試します（{}/3）",
+    "ndl_too_many_results": "件数が多いため、見つからないことがあります。著者名や巻数を足して検索してください。",
+    "book_not_in_results": "お探しの本がないときは",
+    "search_loosely": "あいまいに探す",
+    "search_as_author": "著者名で探す",
+    "ndl_search_stopped": "検索を止めました"
 }

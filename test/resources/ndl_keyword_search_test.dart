@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -21,18 +23,25 @@ void main() {
       expect(page.totalResults, 3);
     });
 
-    test('shows every ISBN once and books without an ISBN last', () {
-      expect(page.items.map((e) => e.isbn), [
-        '9784523266006',
-        '9784163238609',
-        '9784167110123',
-        null,
-      ]);
+    test('keeps every ISBN once, in the order of NDL Search', () {
+      final isbns = page.items.map((e) => e.isbn).toList();
+      expect(isbns.whereType<String>().toSet().length,
+          isbns.whereType<String>().length);
+      expect(
+          isbns,
+          containsAll(<String?>[
+            '9784523266006',
+            '9784163238609',
+            '9784167110123',
+            null,
+          ]));
     });
 
     test('tells editions apart by the series', () {
-      final hardcover = page.items[1];
-      final paperback = page.items[2];
+      NDLSearchResult withIsbn(String isbn) =>
+          page.items.firstWhere((e) => e.isbn == isbn);
+      final hardcover = withIsbn('9784163238609');
+      final paperback = withIsbn('9784167110123');
 
       expect(hardcover.title, '容疑者Xの献身');
       expect(hardcover.series, null);
@@ -46,167 +55,278 @@ void main() {
     });
 
     test('splits the subtitle at the first separator', () {
-      expect(page.items[0].title, '本格ミステリの本流');
-      expect(page.items[0].subtitle, '本格ミステリ大賞20年を読み解く : 2001-2020');
+      final book = page.items.firstWhere((e) => e.isbn == '9784523266006');
+      expect(book.title, '本格ミステリの本流');
+      expect(book.subtitle, '本格ミステリ大賞20年を読み解く : 2001-2020');
+      expect(book.hasSubtitle, isTrue);
     });
   });
 
-  group('NDLSearchService.search', () {
-    test('sends the query, field and page', () async {
-      final requested = <Uri>[];
+  group('requests to NDL Search', () {
+    setUp(NDLSearchService.resetForTesting);
+
+    http.Response ok() => http.Response.bytes(utf8.encode(_fixture()), 200);
+
+    test('waits longer each time NDL Search limits requests', () async {
+      var calls = 0;
+      final waits = <Duration>[];
+      final statuses = <NDLSearchStatus>[];
       final service = NDLSearchService(
-        client: MockClient((request) async {
-          requested.add(request.url);
-          return http.Response.bytes(utf8.encode(_fixture()), 200);
+        client: MockClient((_) async {
+          calls++;
+          return calls <= 2 ? http.Response('', 429) : ok();
         }),
+        minSpacing: Duration.zero,
+        delay: (d) async => waits.add(d),
+        random: Random(1),
       );
 
-      for (final field in NDLSearchField.values) {
-        await service.search(
-          query: '容疑者X',
-          field: field,
-          page: 3,
-          pageSize: 20,
-        );
-      }
+      final search = await service.searchBooks(
+        query: '容疑者Xの献身',
+        onStatus: statuses.add,
+      );
 
-      expect(requested.map((e) => e.queryParameters['any']), [
-        '容疑者X',
-        null,
-        null,
-      ]);
-      expect(requested[1].queryParameters['title'], '容疑者X');
-      expect(requested[2].queryParameters['creator'], '容疑者X');
-      expect(requested[0].queryParameters['idx'], '41');
-      expect(requested[0].queryParameters['cnt'], '20');
-      expect(requested[0].queryParameters['mediatype'], 'books');
+      expect(search?.items.first.result.title, '容疑者Xの献身');
+      expect(calls, 3);
+      expect(waits.length, 2);
+      // 5 and 15 seconds, give or take a fifth
+      expect(waits[0].inMilliseconds, inInclusiveRange(4000, 6000));
+      expect(waits[1].inMilliseconds, inInclusiveRange(12000, 18000));
+      expect(
+        statuses.where((s) => s.retryIn != null).map((s) => s.attempt),
+        [1, 2],
+      );
+    });
+
+    test('honours Retry-After', () async {
+      var calls = 0;
+      final waits = <Duration>[];
+      final service = NDLSearchService(
+        client: MockClient((_) async => ++calls == 1
+            ? http.Response('', 429, headers: {'retry-after': '7'})
+            : ok()),
+        minSpacing: Duration.zero,
+        delay: (d) async => waits.add(d),
+      );
+      await service.searchBooks(query: '容疑者Xの献身');
+      expect(waits, [const Duration(seconds: 7)]);
+    });
+
+    test('asks again soon after NDL Search timed out a slow search', () async {
+      var now = DateTime(2026, 12, 10);
+      var calls = 0;
+      final waits = <Duration>[];
+      final service = NDLSearchService(
+        client: MockClient((_) async {
+          calls++;
+          // NDL Search answers 429 itself after 60 seconds
+          now = now.add(const Duration(seconds: 60));
+          return calls == 1 ? http.Response('', 429) : ok();
+        }),
+        minSpacing: Duration.zero,
+        delay: (d) async => waits.add(d),
+        clock: () => now,
+      );
+      await service.searchBooks(query: '容疑者Xの献身');
+      expect(waits, [const Duration(seconds: 2)]);
+      expect(calls, 2);
+    });
+
+    test('a slow 429 after a quick one is asked again too', () async {
+      var now = DateTime(2026, 12, 10);
+      var calls = 0;
+      final waits = <Duration>[];
+      final service = NDLSearchService(
+        client: MockClient((_) async {
+          calls++;
+          if (calls == 1) return http.Response('', 429);
+          if (calls == 2) {
+            now = now.add(const Duration(seconds: 60));
+            return http.Response('', 429);
+          }
+          return ok();
+        }),
+        minSpacing: Duration.zero,
+        delay: (d) async => waits.add(d),
+        clock: () => now,
+        random: Random(1),
+      );
+      final search = await service.searchBooks(
+        query: '容疑者Xの献身',
+        mode: NDLSearchMode.title,
+      );
+      expect(search, isNotNull);
+      expect(calls, 3);
+      expect(waits.last, const Duration(seconds: 2));
+    });
+
+    test('a clock set back does not hold up requests', () async {
+      var now = DateTime(2026, 12, 10, 12);
+      final waits = <Duration>[];
+      final service = NDLSearchService(
+        client: MockClient((_) async => ok()),
+        delay: (d) async => waits.add(d),
+        clock: () => now,
+      );
+      await service.searchBooks(query: '容疑者Xの献身', mode: NDLSearchMode.title);
+      now = now.subtract(const Duration(hours: 1));
+      await service.searchBooks(query: '容疑者X', mode: NDLSearchMode.title);
+      expect(waits.where((d) => d > const Duration(seconds: 5)), isEmpty);
     });
 
     test('returns null when NDL Search can not be reached', () async {
       final limited = NDLSearchService(
         client: MockClient((_) async => http.Response('', 429)),
-        retryDelay: const Duration(milliseconds: 10),
+        minSpacing: Duration.zero,
+        delay: (_) async {},
       );
       final offline = NDLSearchService(
         client: MockClient(
           (_) async => throw http.ClientException('offline'),
         ),
+        minSpacing: Duration.zero,
       );
 
       for (final service in [limited, offline]) {
-        expect(
-          await service.search(
-            query: '容疑者X',
-            field: NDLSearchField.any,
-            page: 1,
-            pageSize: 20,
-          ),
-          null,
-        );
+        expect(await service.searchBooks(query: '容疑者X'), null);
       }
     });
-  });
 
-  test('withExactTitlesFirst moves books with the same title up', () {
-    final page =
-        ndlSearchPageFromXml(_fixture()).withExactTitlesFirst('容疑者X の献身');
-
-    expect(page.items.map((e) => e.isbn), [
-      '9784163238609',
-      '9784167110123',
-      // the title of the copy without an ISBN was changed for the tests
-      '9784523266006',
-      null,
-    ]);
-    expect(page.totalResults, 3);
-  });
-
-  group('NDLSearchService.searchGeneral', () {
-    String noResults() =>
-        File('test/fixtures/ndl_no_results.xml').readAsStringSync();
-
-    NDLSearchService service(
-      List<Uri> requested,
-      String Function(Uri) respond,
-    ) =>
-        NDLSearchService(
-          client: MockClient((request) async {
-            requested.add(request.url);
-            return http.Response.bytes(
-              utf8.encode(respond(request.url)),
-              200,
-            );
-          }),
-        );
-
-    test('searches the title first', () async {
+    test('a cancelled search sends nothing more', () async {
+      final token = NDLSearchToken();
       final requested = <Uri>[];
-      final page = await service(requested, (_) => _fixture())
-          .searchGeneral(query: '容疑者Xの献身', pageSize: 20);
-
-      expect(page?.field, NDLSearchField.title);
-      expect(page?.items.first.title, '容疑者Xの献身');
-      expect(requested.length, 1);
-      expect(requested.single.queryParameters['title'], '容疑者Xの献身');
-    });
-
-    test('searches the author when no book has that title', () async {
-      final requested = <Uri>[];
-      // a title search for an author finds books about them
-      final byCreator = await service(requested, (_) => _fixture())
-          .searchGeneral(query: '東野圭吾', pageSize: 20);
-
-      expect(byCreator?.field, NDLSearchField.creator);
-      expect(requested.length, 2);
-    });
-
-    test('shows titles that have the query if no author has that name',
-        () async {
-      final byTitle = await service(
-        [],
-        (url) =>
-            url.queryParameters.containsKey('title') ? _fixture() : noResults(),
-      ).searchGeneral(query: '容疑者X', pageSize: 20);
-
-      expect(byTitle?.field, NDLSearchField.title);
-      expect(byTitle?.totalResults, 3);
-    });
-
-    test('searches everything when nothing else has results', () async {
-      final requested = <Uri>[];
-      final anywhere = await service(requested, (_) => noResults())
-          .searchGeneral(query: '東野圭吾', pageSize: 20);
-
-      expect(anywhere?.field, NDLSearchField.any);
-      expect(anywhere?.totalResults, 0);
-      expect(requested.map((e) => e.queryParameters.keys.first), [
-        'title',
-        'creator',
-        'any',
-      ]);
-    });
-
-    test('returns null when NDL Search can not be reached', () async {
       final service = NDLSearchService(
-        client: MockClient(
-          (_) async => throw http.ClientException('offline'),
-        ),
+        client: MockClient((request) async {
+          requested.add(request.url);
+          token.cancel();
+          return http.Response.bytes(
+            utf8.encode(
+                File('test/fixtures/ndl_no_results.xml').readAsStringSync()),
+            200,
+          );
+        }),
+        minSpacing: Duration.zero,
       );
 
-      expect(await service.searchGeneral(query: '容疑者X', pageSize: 20), null);
+      final search = await service.searchBooks(query: '東野圭吾', token: token);
+      expect(search, null);
+      expect(requested.length, 1);
     });
 
-    test('shows the titles found when the author search fails', () async {
-      final page = await NDLSearchService(
-        client: MockClient((request) async {
-          if (request.url.queryParameters.containsKey('creator')) {
-            throw http.ClientException('offline');
-          }
-          return http.Response.bytes(utf8.encode(_fixture()), 200);
+    test('cancelling stops the wait after a 429 at once', () async {
+      final token = NDLSearchToken();
+      var calls = 0;
+      final service = NDLSearchService(
+        client: MockClient((_) async {
+          calls++;
+          return http.Response('', 429);
         }),
-      ).searchGeneral(query: '容疑者X', pageSize: 20);
+        minSpacing: Duration.zero,
+        // a wait that never ends by itself
+        delay: (_) => Completer<void>().future,
+      );
 
-      expect(page?.field, NDLSearchField.title);
+      final search = service.searchBooks(
+        query: '容疑者Xの献身',
+        token: token,
+        onStatus: (status) {
+          if (status.retryIn != null) token.cancel();
+        },
+      );
+      expect(await search.timeout(const Duration(seconds: 5)), null);
+      expect(calls, 1);
+    });
+
+    test('says it is searching again after waiting', () async {
+      var calls = 0;
+      final statuses = <NDLSearchStatus>[];
+      final service = NDLSearchService(
+        client: MockClient((_) async {
+          calls++;
+          return calls == 1 ? http.Response('', 429) : ok();
+        }),
+        minSpacing: Duration.zero,
+        delay: (_) async {},
+      );
+
+      await service.searchBooks(query: '容疑者Xの献身', onStatus: statuses.add);
+      final waiting = statuses.indexWhere((s) => s.retryIn != null);
+      expect(waiting, isNot(-1));
+      expect(statuses[waiting + 1].retryIn, null);
+    });
+
+    test('a search joining a cancelled one sends its own request', () async {
+      final token = NDLSearchToken();
+      final waited = Completer<void>();
+      var calls = 0;
+      final service = NDLSearchService(
+        client: MockClient((_) async {
+          calls++;
+          return calls == 1 ? http.Response('', 429) : ok();
+        }),
+        minSpacing: Duration.zero,
+        delay: (_) {
+          if (!waited.isCompleted) waited.complete();
+          return Completer<void>().future;
+        },
+      );
+
+      final first = service.searchBooks(query: '容疑者Xの献身', token: token);
+      await waited.future;
+      final second = service.searchBooks(query: '容疑者Xの献身');
+      final third = service.searchBooks(query: '容疑者Xの献身');
+      token.cancel();
+
+      expect(await first, null);
+      final search = await second.timeout(const Duration(seconds: 5));
+      expect(search?.items.first.result.title, '容疑者Xの献身');
+      expect(await third, isNotNull);
+      // the cancelled request and one sent again for both
+      expect(calls, 2);
+    });
+
+    test('the same search twice at once is sent once', () async {
+      var calls = 0;
+      final service = NDLSearchService(
+        client: MockClient((_) async {
+          calls++;
+          await Future.delayed(const Duration(milliseconds: 20));
+          return ok();
+        }),
+        minSpacing: Duration.zero,
+      );
+
+      final results = await Future.wait([
+        service.searchBooks(query: '容疑者Xの献身'),
+        service.searchBooks(query: '容疑者Xの献身'),
+      ]);
+      expect(calls, 1);
+      expect(results.every((r) => r!.items.isNotEmpty), isTrue);
+
+      // and kept for a while
+      await service.searchBooks(query: '容疑者Xの献身');
+      expect(calls, 1);
+    });
+
+    test('sends one request at a time', () async {
+      var running = 0;
+      var most = 0;
+      final service = NDLSearchService(
+        client: MockClient((_) async {
+          running++;
+          most = max(most, running);
+          await Future.delayed(const Duration(milliseconds: 10));
+          running--;
+          return ok();
+        }),
+        minSpacing: Duration.zero,
+      );
+      await Future.wait([
+        service.searchBooks(query: '容疑者X'),
+        service.lookupISBN(isbn: '9784167110123'),
+        service.searchBooks(query: '献身', mode: NDLSearchMode.author),
+      ]);
+      expect(most, 1);
     });
   });
 

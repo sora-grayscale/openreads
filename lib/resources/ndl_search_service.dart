@@ -1,6 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart';
+import 'package:openreads/core/helpers/ndl_ranking.dart';
+import 'package:openreads/core/helpers/search_text.dart';
 import 'package:openreads/model/ndl_search_result.dart';
 
 /// Result of a lookup that tells "not found" apart from "can't be reached".
@@ -25,6 +30,85 @@ class BookLookupResult {
   final bool failed;
 }
 
+/// What a keyword search asks NDL Search for
+class NDLSearchParams {
+  const NDLSearchParams({this.title, this.creator, this.any});
+
+  final String? title;
+  final String? creator;
+  // every field, for a search that found nothing otherwise
+  final String? any;
+
+  String get query => [
+        if (title != null) 'title=${Uri.encodeQueryComponent(title!)}',
+        if (creator != null) 'creator=${Uri.encodeQueryComponent(creator!)}',
+        if (any != null) 'any=${Uri.encodeQueryComponent(any!)}',
+      ].join('&');
+
+  @override
+  String toString() => query;
+}
+
+/// How a keyword search is made: the general search tries the title, then
+/// the author, then parts of the title; the others only one way
+enum NDLSearchMode { general, title, author, fuzzy }
+
+/// What a keyword search is doing while the user waits
+class NDLSearchStatus {
+  const NDLSearchStatus.searching() : this._(false, null, null);
+  const NDLSearchStatus.searchingAuthor() : this._(true, null, null);
+  const NDLSearchStatus.waiting({
+    required Duration retryIn,
+    required int attempt,
+  }) : this._(false, retryIn, attempt);
+  const NDLSearchStatus._(this.byAuthor, this.retryIn, this.attempt);
+
+  final bool byAuthor;
+
+  /// NDL Search limited the requests, the search goes on after this
+  final Duration? retryIn;
+  final int? attempt;
+}
+
+/// Lets a search be stopped when the user starts another one
+class NDLSearchToken {
+  bool _cancelled = false;
+  Client? _client;
+  final _whenCancelled = Completer<void>();
+
+  bool get cancelled => _cancelled;
+
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    _whenCancelled.complete();
+    // the request in progress too, so the next search doesn't wait for it
+    _client?.close();
+  }
+}
+
+/// The results of a keyword search, best first
+class NDLRankedSearch {
+  const NDLRankedSearch({
+    required this.items,
+    required this.total,
+    this.next,
+    this.truncated = false,
+  });
+
+  final List<NDLScoredResult> items;
+
+  /// How many books NDL Search found for [next]
+  final int total;
+
+  /// The request whose next results are shown when scrolling down
+  final NDLSearchParams? next;
+
+  /// More results than can be ranked, so the book can be missing: the
+  /// user can add the author or the volume
+  final bool truncated;
+}
+
 /// Looks up Japanese books in NDL Search (National Diet Library, Japan),
 /// which has much better coverage of them than Open Library.
 /// https://ndlsearch.ndl.go.jp/help/api
@@ -32,9 +116,20 @@ class NDLSearchService {
   NDLSearchService({
     Client? client,
     this.timeout = const Duration(seconds: 20),
-    this.searchTimeout = const Duration(seconds: 60),
-    this.retryDelay = const Duration(milliseconds: 1500),
-  }) : _client = client;
+    this.searchTimeout = const Duration(seconds: 75),
+    this.backoff = const [
+      Duration(seconds: 5),
+      Duration(seconds: 15),
+      Duration(seconds: 30),
+    ],
+    this.minSpacing = const Duration(seconds: 1),
+    Future<void> Function(Duration)? delay,
+    DateTime Function()? clock,
+    Random? random,
+  })  : _client = client,
+        _delay = delay ?? ((d) => Future.delayed(d)),
+        _now = clock ?? DateTime.now,
+        _random = random ?? Random();
 
   static const baseUrl = 'https://ndlsearch.ndl.go.jp';
 
@@ -42,22 +137,37 @@ class NDLSearchService {
   // which are added there about 4 days after the library receives them
   static const _dataProviders = 'iss-ndl-opac-national iss-ndl-opac-inprocess';
 
+  /// Results ranked at once; NDL Search returns at most 500 for a search
+  static const blockSize = 100;
+
   final Client? _client;
 
   // the first search of an ISBN can take tens of seconds
   final Duration timeout;
 
-  // keyword searches have no other source to use instead, and NDL Search
-  // keeps working on a search that timed out, so trying again at once is
-  // limited (e.g. the first search of an author took 50 seconds)
+  // NDL Search answers a slow search itself after 60 seconds (with 429),
+  // so the app waits a bit longer instead of abandoning it
   final Duration searchTimeout;
 
-  // NDL Search answers 429 when there are too many requests at once
-  final Duration retryDelay;
+  // NDL Search answers 429 when it limits requests; the app waits longer
+  // each time before trying again
+  final List<Duration> backoff;
+
+  // between two requests, as NDL Search limits requests at once
+  final Duration minSpacing;
+
+  final Future<void> Function(Duration) _delay;
+  final DateTime Function() _now;
+  final Random _random;
 
   /// ISBNs with the Japanese registration group (978-4 or 4)
   static bool isJapaneseISBN(String isbn) =>
       normalizeISBN(isbn)?.startsWith('9784') ?? false;
+
+  /// Whether the text has Japanese characters (kana or kanji),
+  /// so it's searched in NDL Search instead of Open Library.
+  static bool isJapaneseQuery(String text) =>
+      RegExp(r'[぀-ヿ㐀-鿿ｦ-ﾟ]').hasMatch(text);
 
   /// Returns null if the book isn't found or NDL Search can't be reached,
   /// so the caller can fall back to Open Library.
@@ -89,43 +199,253 @@ class NDLSearchService {
     }
   }
 
-  /// Japanese keyword search, [page] starts at 1. Returns null if NDL Search
-  /// can't be reached.
-  Future<NDLSearchPage?> search({
+  /// A keyword search, best results first. NDL Search sorts by the reading
+  /// of the title, so the app ranks the results and tries the title, the
+  /// author and parts of the title in turn (3 requests at most).
+  /// Returns null if NDL Search can't be reached.
+  Future<NDLRankedSearch?> searchBooks({
     required String query,
-    required NDLSearchField field,
-    required int page,
-    required int pageSize,
+    NDLSearchMode mode = NDLSearchMode.general,
+    void Function(NDLSearchStatus status)? onStatus,
+    NDLSearchToken? token,
   }) async {
-    final parameter = field == NDLSearchField.title
-        ? 'title'
-        : field == NDLSearchField.creator
-            ? 'creator'
-            : 'any';
+    final parsed = SearchQuery.parse(query);
+    if (parsed.core.isEmpty) {
+      return const NDLRankedSearch(items: [], total: 0);
+    }
 
+    const budget = 3;
+    var requests = 0;
+    var reached = false;
+    // a request NDL Search didn't answer (not one that found nothing)
+    var failed = false;
+    final merged = <String, NDLSearchResult>{};
+    NDLSearchParams? next;
+    var total = 0;
+
+    // adds the results of a request, [keep] says which ones
+    Future<NDLSearchPage?> run(
+      NDLSearchParams params, {
+      bool byAuthor = false,
+      bool Function(NDLSearchResult result)? keep,
+    }) async {
+      if (token?.cancelled == true || requests >= budget) return null;
+      requests++;
+      final status = byAuthor
+          ? const NDLSearchStatus.searchingAuthor()
+          : const NDLSearchStatus.searching();
+      onStatus?.call(status);
+      final page = await _searchPage(params, 1, onStatus, token, status);
+      if (page == null) {
+        if (token?.cancelled != true) failed = true;
+        return null;
+      }
+      reached = true;
+      for (final result in page.items) {
+        if (keep != null && !keep(result)) continue;
+        merged.putIfAbsent(resultKey(result), () => result);
+      }
+      return page;
+    }
+
+    List<NDLScoredResult> ranked() =>
+        rankNDLResults(merged.values.toList(), parsed);
+
+    NDLRankedSearch? done({bool truncated = false}) {
+      if (!reached || token?.cancelled == true) return null;
+      return NDLRankedSearch(
+        items: ranked(),
+        total: total,
+        next: next,
+        truncated: truncated,
+      );
+    }
+
+    // the request scrolling continues with: the first with results, or
+    // one with the author, which is more precise
+    void primary(NDLSearchParams params, NDLSearchPage? page) {
+      if (page == null || page.totalResults == 0) return;
+      if (next == null || total == 0 || params.creator != null) {
+        next = params;
+        total = page.totalResults;
+      }
+    }
+
+    // a book with the title, unless the query is the name of an author
+    // whose books were found (a book titled 司馬遼太郎 is about him)
+    bool found() {
+      final results = ranked();
+      return hasStrongMatch(results, parsed) &&
+          !results.any((s) => s.kind == NDLMatchKind.creator);
+    }
+
+    if (mode == NDLSearchMode.author) {
+      final params = NDLSearchParams(creator: parsed.normalized);
+      primary(params, await run(params, byAuthor: true));
+      return done();
+    }
+
+    if (mode == NDLSearchMode.fuzzy) {
+      final fragments = searchFragments(parsed.core);
+      final params = fragments != null
+          ? NDLSearchParams(title: fragments)
+          : NDLSearchParams(any: parsed.normalized);
+      primary(params, await run(params));
+      return done();
+    }
+
+    // 1. the title with the volume number, which NDL Search matches with
+    // the volume ("葬送のフリーレン 13"; not "13巻")
+    final volume = parsed.volume;
+    if (volume != null) {
+      final params = NDLSearchParams(title: '${parsed.core} $volume');
+      primary(params, await run(params));
+      if (found()) return done();
+    }
+
+    // 2. the title
+    final byTitle = NDLSearchParams(title: parsed.core);
+    final titlePage = await run(byTitle);
+    if (titlePage != null && titlePage.totalResults > 0) {
+      next = byTitle;
+      total = titlePage.totalResults;
+    }
+    if (found()) return done();
+
+    // NDL Search didn't answer: the user can try again rather than see
+    // fewer books than there are (answers so far are kept for a while)
+    if (failed) return null;
+
+    final tooMany = titlePage != null && titlePage.totalResults > blockSize;
+
+    if (mode == NDLSearchMode.general) {
+      final tokens = parsed.tokens;
+
+      // 3. the name of an author whose books the title search found
+      if (ranked().any((s) => s.kind == NDLMatchKind.creator)) {
+        final params = NDLSearchParams(creator: parsed.core);
+        primary(params, await run(params, byAuthor: true));
+        return failed ? null : done();
+      }
+
+      // 4. title and author in one box: "こころ 夏目漱石"
+      if (tokens.length > 1) {
+        final names = _likelyNames(tokens, merged.values);
+        var tried = 0;
+        for (final name in names) {
+          final others = tokens.where((t) => t != name).join(' ');
+          if (others.isEmpty) continue;
+          if (tried++ == 2) break;
+          final params = NDLSearchParams(title: others, creator: name);
+          final page = await run(params, byAuthor: true);
+          if (failed) return null;
+          if (page != null && page.totalResults > 0) {
+            primary(params, page);
+            break;
+          }
+        }
+        return done(truncated: tooMany);
+      }
+
+      // 5. too many books with the title to rank them all, e.g. 国宝:
+      // the user can add the author or the volume
+      if (tooMany) return done(truncated: true);
+
+      // 6. a short query can be the name of an author; only books by
+      // someone of that name are kept, not e.g. 鎌倉国宝館 for 国宝.
+      // Scrolling doesn't continue with it, its other books aren't kept.
+      if (tokens.length == 1 && parsed.core.runes.length <= 8) {
+        await run(
+          NDLSearchParams(creator: parsed.core),
+          byAuthor: true,
+          keep: (r) => scoreNDLResult(r, parsed).kind == NDLMatchKind.creator,
+        );
+        if (failed) return null;
+      }
+    }
+
+    // 7. parts of the title that are likely spelled right
+    if (!ranked().any((s) => s.base > 0)) {
+      final fragments = searchFragments(parsed.core);
+      if (fragments != null) {
+        final params = NDLSearchParams(title: fragments);
+        primary(params, await run(params));
+        if (failed && merged.isEmpty) return null;
+      }
+    }
+
+    return done(truncated: tooMany);
+  }
+
+  /// The same book in two requests is shown once
+  static String resultKey(NDLSearchResult r) =>
+      r.isbn ??
+      [r.title, r.subtitle, r.authors.join(','), r.publicationYear].join('/');
+
+  /// The [block]th 100 results of a search (from 1), ranked among
+  /// themselves, for scrolling past the first ones. Null if NDL Search
+  /// can't be reached.
+  Future<List<NDLScoredResult>?> searchMore({
+    required String query,
+    required NDLSearchParams params,
+    required int block,
+    NDLSearchToken? token,
+  }) async {
+    final page = await _searchPage(params, block, null, token);
+    if (page == null) return null;
+    return rankNDLResults(page.items, SearchQuery.parse(query));
+  }
+
+  Future<NDLSearchPage?> _searchPage(
+    NDLSearchParams params,
+    int block,
+    void Function(NDLSearchStatus status)? onStatus,
+    NDLSearchToken? token, [
+    NDLSearchStatus status = const NDLSearchStatus.searching(),
+  ]) async {
     final uri = Uri.parse(
-      '$baseUrl/api/opensearch?$parameter=${Uri.encodeQueryComponent(query)}'
+      '$baseUrl/api/opensearch?${params.query}'
       '&dpid=${Uri.encodeComponent(_dataProviders)}&mediatype=books'
-      '&cnt=$pageSize&idx=${(page - 1) * pageSize + 1}',
+      '&cnt=$blockSize&idx=${(block - 1) * blockSize + 1}',
     );
 
     try {
-      final response = await _getWithRetry(uri, searchTimeout);
+      final response = await _getWithRetry(
+        uri,
+        searchTimeout,
+        onStatus: onStatus,
+        token: token,
+        status: status,
+      );
       if (response.statusCode != 200) return null;
 
-      final xmlPage = ndlSearchPageFromXml(utf8.decode(response.bodyBytes));
-      final result = NDLSearchPage(
-        totalResults: xmlPage.totalResults,
-        items: xmlPage.items,
-        field: field,
-      );
-
-      return field == NDLSearchField.creator
-          ? result
-          : result.withExactTitlesFirst(query);
+      return ndlSearchPageFromXml(utf8.decode(response.bodyBytes));
     } catch (e) {
       return null;
     }
+  }
+
+  // the words of the query that are likely the name of an author: one
+  // that the books found have as a creator, else one in kanji of 2 to 6
+  // characters (the last one first), else the last word
+  static List<String> _likelyNames(
+    List<String> tokens,
+    Iterable<NDLSearchResult> found,
+  ) {
+    final confirmed = tokens.where((t) {
+      final name = foldTitle(t);
+      return found.any((r) => r.creatorKeys.any((c) => foldTitle(c) == name));
+    });
+    final kanji = tokens.reversed.where(
+      (t) => RegExp(r'^[㐀-鿿々]{2,6}$').hasMatch(t),
+    );
+    final names = <String>[
+      ...confirmed,
+      ...kanji,
+      tokens.last,
+      tokens.first,
+    ];
+    return names.toSet().toList();
   }
 
   /// Books with the title by the author published since [from]
@@ -182,61 +502,204 @@ class NDLSearchService {
     }
   }
 
-  /// The first page of the general search. NDL Search sorts by title, so
-  /// searching everything at once would show many unrelated books first.
-  /// Instead it shows books with that title, or else books by an author of
-  /// that name (a title search for an author finds books about them),
-  /// or else books whose title has the query, or else books that mention it
-  /// anywhere. The next pages use the field of the returned page.
-  /// Returns null if NDL Search can't be reached.
-  Future<NDLSearchPage?> searchGeneral({
-    required String query,
-    required int pageSize,
+  // Every request to NDL Search goes through one queue, one at a time and
+  // a moment apart: NDL Search limits requests at once (429). The same
+  // request sent again, e.g. by tapping search twice, waits for the first
+  // one, and the last answers are kept for a while.
+  static Future<void> _queue = Future.value();
+  static DateTime _lastRequest = DateTime.fromMillisecondsSinceEpoch(0);
+  static final _inFlight = <String, Future<Response>>{};
+  static final _answers = <String, _Answer>{};
+  static const _answersKept = 30;
+  // e.g. a book NDL Search didn't have yet can be there later
+  static const _answersFor = Duration(minutes: 10);
+
+  @visibleForTesting
+  static void resetForTesting() {
+    _queue = Future.value();
+    _lastRequest = DateTime.fromMillisecondsSinceEpoch(0);
+    _inFlight.clear();
+    _answers.clear();
+  }
+
+  // answers to a test client aren't shared with other clients
+  String _cacheKey(Uri uri) => '${identityHashCode(_client)} $uri';
+
+  Future<Response> _getWithRetry(
+    Uri uri,
+    Duration timeout, {
+    void Function(NDLSearchStatus status)? onStatus,
+    NDLSearchToken? token,
+    NDLSearchStatus status = const NDLSearchStatus.searching(),
   }) async {
-    // one request at a time, NDL Search limits simultaneous requests
-    final byTitle = await search(
-      query: query,
-      field: NDLSearchField.title,
-      page: 1,
-      pageSize: pageSize,
-    );
-    if (byTitle == null || byTitle.hasExactTitle(query)) return byTitle;
+    final key = _cacheKey(uri);
+    final answer = _answers.remove(key);
+    if (answer != null && _now().difference(answer.at) < _answersFor) {
+      _answers[key] = answer;
+      return answer.response;
+    }
 
-    final byCreator = await search(
-      query: query,
-      field: NDLSearchField.creator,
-      page: 1,
-      pageSize: pageSize,
-    );
-    if (byCreator != null && byCreator.totalResults > 0) return byCreator;
-    if (byTitle.totalResults > 0) return byTitle;
-    if (byCreator == null) return null;
+    // a request someone else sent: wait for its answer, or when it was
+    // cancelled, join the one sent again or send it again
+    for (var inFlight = _inFlight[key];
+        inFlight != null;
+        inFlight = _inFlight[key]) {
+      try {
+        return await inFlight;
+      } on _Cancelled {
+        if (token?.cancelled == true) rethrow;
+        if (identical(_inFlight[key], inFlight)) _inFlight.remove(key);
+      }
+    }
 
-    return search(
-      query: query,
-      field: NDLSearchField.any,
-      page: 1,
-      pageSize: pageSize,
-    );
+    final future = _getLimited(uri, timeout, onStatus, token, status);
+    _inFlight[key] = future;
+    try {
+      final response = await future;
+      if (response.statusCode == 200) {
+        _answers[key] = _Answer(response, _now());
+        while (_answers.length > _answersKept) {
+          _answers.remove(_answers.keys.first);
+        }
+      }
+      return response;
+    } finally {
+      if (identical(_inFlight[key], future)) _inFlight.remove(key);
+    }
   }
 
-  /// Whether the text has Japanese characters (kana or kanji),
-  /// so it's searched in NDL Search instead of Open Library.
-  static bool isJapaneseQuery(String text) =>
-      RegExp(r'[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]').hasMatch(text);
+  Future<Response> _getLimited(
+    Uri uri,
+    Duration timeout,
+    void Function(NDLSearchStatus status)? onStatus,
+    NDLSearchToken? token,
+    NDLSearchStatus status,
+  ) async {
+    // 429s that NDL Search sent at once, and whether a slow one was
+    // asked again
+    var limited = 0;
+    var slowRetried = false;
+    while (true) {
+      // how long NDL Search took, not the time in the queue
+      var took = Duration.zero;
+      final Response response;
+      try {
+        response = await _queued(token, () async {
+          final started = _now();
+          try {
+            return await _get(uri, timeout, token);
+          } finally {
+            took = _now().difference(started);
+          }
+        });
+      } catch (e) {
+        // a request stopped by closing its client fails as anything else
+        if (token?.cancelled == true) throw const _Cancelled();
+        rethrow;
+      }
+      if (response.statusCode != 429) return response;
 
-  Future<Response> _getWithRetry(Uri uri, Duration timeout) async {
-    final response = await _get(uri, timeout);
+      // a 429 after a long wait is NDL Search's own timeout of a slow
+      // search, which is usually ready when asked again
+      final slow = took >= const Duration(seconds: 30);
+      if (slow ? slowRetried : limited >= backoff.length) return response;
+      if (token?.cancelled == true) throw const _Cancelled();
 
-    // limited requests are usually accepted again after a moment
-    if (response.statusCode != 429) return response;
-
-    await Future.delayed(retryDelay);
-    return _get(uri, timeout);
+      final wait = slow
+          ? const Duration(seconds: 2)
+          : _retryAfter(response) ?? _jittered(backoff[limited]);
+      if (slow) {
+        slowRetried = true;
+      } else {
+        limited++;
+        onStatus?.call(NDLSearchStatus.waiting(
+          retryIn: wait,
+          attempt: limited,
+        ));
+      }
+      if (kDebugMode) {
+        debugPrint('NDL Search 429 after ${took.inMilliseconds} ms, '
+            'retry ${slow ? 'slow' : limited} in ${wait.inSeconds} s: $uri');
+      }
+      // stopping the search stops the wait too
+      await Future.any([
+        _delay(wait),
+        if (token != null) token._whenCancelled.future,
+      ]);
+      if (token?.cancelled == true) throw const _Cancelled();
+      onStatus?.call(status);
+    }
   }
 
-  Future<Response> _get(Uri uri, Duration timeout) {
-    final client = _client;
-    return (client != null ? client.get(uri) : get(uri)).timeout(timeout);
+  Duration? _retryAfter(Response response) {
+    final seconds = int.tryParse(response.headers['retry-after'] ?? '');
+    if (seconds == null || seconds < 0 || seconds > 120) return null;
+    return Duration(seconds: seconds);
   }
+
+  // ±20 %, so requests of several phones don't come back at once
+  Duration _jittered(Duration duration) => Duration(
+        milliseconds:
+            (duration.inMilliseconds * (0.8 + 0.4 * _random.nextDouble()))
+                .round(),
+      );
+
+  Future<Response> _queued(
+    NDLSearchToken? token,
+    Future<Response> Function() request,
+  ) {
+    final result = Completer<Response>();
+    final previous = _queue;
+    final done = Completer<void>();
+    _queue = done.future;
+
+    previous.whenComplete(() async {
+      try {
+        // a stopped search sends nothing and doesn't hold up the next one
+        if (token?.cancelled == true) throw const _Cancelled();
+        final since = _now().difference(_lastRequest);
+        // (a clock set back makes it negative: no need to wait then)
+        if (!since.isNegative && since < minSpacing) {
+          await _delay(minSpacing - since);
+        }
+        if (token?.cancelled == true) throw const _Cancelled();
+        try {
+          result.complete(await request());
+        } finally {
+          _lastRequest = _now();
+        }
+      } catch (e, stack) {
+        result.completeError(e, stack);
+      } finally {
+        done.complete();
+      }
+    });
+    return result.future;
+  }
+
+  Future<Response> _get(Uri uri, Duration timeout, NDLSearchToken? token) {
+    if (token?.cancelled == true) {
+      return Future.error(const _Cancelled());
+    }
+    final injected = _client;
+    if (injected != null) return injected.get(uri).timeout(timeout);
+
+    // a client of its own, so a search can stop its request
+    final client = Client();
+    token?._client = client;
+    return client.get(uri).timeout(timeout).whenComplete(() {
+      if (token?._client == client) token?._client = null;
+      client.close();
+    });
+  }
+}
+
+class _Cancelled implements Exception {
+  const _Cancelled();
+}
+
+class _Answer {
+  _Answer(this.response, this.at);
+  final Response response;
+  final DateTime at;
 }

@@ -24,47 +24,17 @@ NDLSearchResult? ndlSearchResultFromXml(String str, {required String isbn}) {
   return null;
 }
 
-enum NDLSearchField { any, title, creator }
-
 /// A page of NDL Search results for a keyword search.
 class NDLSearchPage {
-  NDLSearchPage({
-    required this.totalResults,
-    required this.items,
-    this.field = NDLSearchField.any,
-  });
+  NDLSearchPage({required this.totalResults, required this.items});
 
   final int totalResults;
   final List<NDLSearchResult> items;
-
-  // the field that was searched, used for the next pages
-  final NDLSearchField field;
-
-  /// The same page with the books titled exactly [query] first,
-  /// because NDL Search sorts the results by title, not by relevance.
-  NDLSearchPage withExactTitlesFirst(String query) {
-    bool isExact(NDLSearchResult e) => _isSameTitle(e.title, query);
-
-    return NDLSearchPage(
-      totalResults: totalResults,
-      items: [...items.where(isExact), ...items.where((e) => !isExact(e))],
-      field: field,
-    );
-  }
-
-  bool hasExactTitle(String query) =>
-      items.any((e) => _isSameTitle(e.title, query));
 }
 
-bool _isSameTitle(String title, String query) =>
-    _normalizeTitle(title) == _normalizeTitle(query);
-
-String _normalizeTitle(String title) =>
-    title.replaceAll(RegExp(r'[\s\u3000]'), '').toLowerCase();
-
 /// Parses an NDL Search OpenSearch (RSS 2.0) response of a keyword search.
-/// Items with the same ISBN are shown once and items without an ISBN
-/// (e.g. old books) come last.
+/// Items with the same ISBN are kept once, in NDL Search's order (the
+/// results are ranked afterwards).
 NDLSearchPage ndlSearchPageFromXml(String str) {
   final document = XmlDocument.parse(str);
   final total = document
@@ -74,8 +44,7 @@ NDLSearchPage ndlSearchPageFromXml(String str) {
       .whereType<int>();
 
   final seenIsbns = <String>{};
-  final withIsbn = <NDLSearchResult>[];
-  final withoutIsbn = <NDLSearchResult>[];
+  final items = <NDLSearchResult>[];
 
   for (final item in document.findAllElements('item')) {
     final isbns = _itemISBNs(item).whereType<String>();
@@ -83,16 +52,12 @@ NDLSearchPage ndlSearchPageFromXml(String str) {
     final result = NDLSearchResult.fromXml(item, isbn: isbn);
     if (result.title.isEmpty) continue;
 
-    if (isbn == null) {
-      withoutIsbn.add(result);
-    } else if (seenIsbns.add(isbn)) {
-      withIsbn.add(result);
-    }
+    if (isbn == null || seenIsbns.add(isbn)) items.add(result);
   }
 
   return NDLSearchPage(
     totalResults: total.isNotEmpty ? total.first : 0,
-    items: [...withIsbn, ...withoutIsbn],
+    items: items,
   );
 }
 
@@ -179,6 +144,12 @@ class NDLSearchResult {
     this.publicationDate,
     this.description,
     this.isManga = false,
+    this.volume,
+    this.edition,
+    this.hasSubtitle = false,
+    this.creatorKeys = const [],
+    this.creatorReadings = const [],
+    this.creatorSurname,
   });
 
   final String title;
@@ -202,6 +173,21 @@ class NDLSearchResult {
   final String? description;
   // NDL Search's genre is 漫画 or its classification (NDC) 726.1
   final bool isManga;
+
+  // what tells search results apart, NDL Search only:
+  // e.g. "Vol. 13", "巻1", "下" (also part of [subtitle])
+  final String? volume;
+  // e.g. "新装版" or "ステッカー付き特装版"
+  final String? edition;
+  // the title had a subtitle, e.g. a side story or a guide to the book
+  final bool hasSubtitle;
+  // the creators as written, without their role, e.g. "夏目漱石"
+  final List<String> creatorKeys;
+  // e.g. "ナツメソウセキ"
+  final List<String> creatorReadings;
+  // the family name of the first creator, e.g. "夏目", which groups the
+  // editions of a book
+  final String? creatorSurname;
 
   /// Fills what this book doesn't have from another record of the same book,
   /// e.g. the number of pages from NDL Search for a book found in openBD
@@ -231,6 +217,13 @@ class NDLSearchResult {
               : publicationDate,
       description: description ?? other.description,
       isManga: isManga || other.isManga,
+      volume: volume ?? other.volume,
+      edition: edition ?? other.edition,
+      hasSubtitle: hasSubtitle || other.hasSubtitle,
+      creatorKeys: creatorKeys.isNotEmpty ? creatorKeys : other.creatorKeys,
+      creatorReadings:
+          creatorReadings.isNotEmpty ? creatorReadings : other.creatorReadings,
+      creatorSurname: creatorSurname ?? other.creatorSurname,
     );
   }
 
@@ -261,9 +254,25 @@ class NDLSearchResult {
       text('extent', _dcNamespace) ?? '',
     );
 
+    final creators = item
+        .findElements('creator', namespaceUri: _dcNamespace)
+        .map((e) => e.innerText.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+
     return NDLSearchResult(
       title: title,
       subtitle: subtitleParts.isNotEmpty ? subtitleParts.join(' ') : null,
+      volume: text('volume', _dcndlNamespace),
+      edition: text('edition', _dcndlNamespace),
+      hasSubtitle: separator != -1,
+      creatorKeys: creators
+          .map((e) => withoutRole(formatNDLCreator(e)))
+          .where((e) => e.isNotEmpty)
+          .toList(),
+      creatorReadings: _creatorReadings(item, creators.length),
+      creatorSurname:
+          creators.isNotEmpty ? creators.first.split(',').first.trim() : null,
       authors: item
           .findElements('creator', namespaceUri: _dcNamespace)
           .map((e) => formatNDLCreator(e.innerText))
@@ -352,6 +361,30 @@ String? formatPublicationDate(String? date) {
     if (hasMonth) pad(month),
     if (hasDay) pad(day),
   ].join('-');
+}
+
+// a role after a space: "宮田繁幸 述", "山田鐘人 原作", "山田 [ほか]"
+// (not the end of a name like 遠藤周作 or 幸田文)
+final _role = RegExp(
+  r'(?:[\s\u3000]+(?:著|編|訳|述|作|画|文|絵|監修|編著|原作|漫画|作画|原案|'
+  r'イラスト|翻訳|監訳|共著|編集|ほか|他|\[ほか\]))+$',
+);
+
+// the readings of the creators in the same order, or none when some are
+// missing and they can't be told apart
+List<String> _creatorReadings(XmlElement item, int creators) {
+  final readings = item
+      .findElements('creatorTranscription', namespaceUri: _dcndlNamespace)
+      .map((e) => formatAuthorReading(e.innerText.trim()))
+      .toList();
+  if (readings.length != creators || readings.contains(null)) return const [];
+  return readings.whereType<String>().toList();
+}
+
+/// "宮田繁幸 述" or "山田鐘人 原作" to the name alone
+String withoutRole(String creator) {
+  final name = creator.replaceFirst(_role, '').trim();
+  return name.isNotEmpty ? name : creator.trim();
 }
 
 /// Converts an NDL authority heading like "夏目, 漱石, 1867-1916"

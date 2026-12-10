@@ -312,7 +312,7 @@
     "cover_search_error": "Could not load covers. Online search may be limited for a few minutes, please try again later.",
     "try_again": "Try again",
     "japanese_book_search_failed": "Could not reach NDL Search",
-    "japanese_book_search_failed_description": "Open Library often has only romanized titles of Japanese books. NDL Search may limit requests for a moment, so trying again usually works.",
+    "japanese_book_search_failed_description": "NDL Search is busy or can't be reached; trying a few times didn't help. Wait a moment and try again. Open Library often has only romanized titles of Japanese books.",
     "search_open_library": "Search Open Library",
     "loading_more_book_details": "Getting the number of pages and other details from NDL Search…",
     "group_books_by": "Group",
@@ -470,5 +470,13 @@
     "reading_cards": "Reading cards",
     "open_friend_shelf": "Open their shelf",
     "open_friend_options": "Friend details",
-    "book_status_wanted": "Wanted"
+    "book_status_wanted": "Wanted",
+    "ndl_searching": "Searching NDL Search. The first search of a word can take about a minute.",
+    "ndl_searching_authors": "Also looking for authors of that name…",
+    "ndl_busy_retrying": "NDL Search is busy. Trying again in {} s ({}/3).",
+    "ndl_too_many_results": "Too many books to rank them all, so the book may be missing. Add the author or the volume.",
+    "book_not_in_results": "Can't find the book?",
+    "search_loosely": "Search loosely",
+    "search_as_author": "Search as an author",
+    "ndl_search_stopped": "Search stopped"
 }
