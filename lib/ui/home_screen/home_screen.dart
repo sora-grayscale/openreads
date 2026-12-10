@@ -9,6 +9,8 @@ import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
 import 'package:openreads/core/constants/enums/book_status.dart';
 import 'package:openreads/core/helpers/helpers.dart';
 import 'package:openreads/core/helpers/incoming_cards.dart';
+import 'package:openreads/core/helpers/incoming_text.dart';
+import 'package:openreads/core/helpers/shared_book_text.dart';
 import 'package:openreads/main.dart';
 import 'package:openreads/ui/friends_screen/friend_actions.dart';
 import 'package:openreads/core/themes/app_theme.dart';
@@ -308,7 +310,54 @@ class _HomeScreenState extends State<HomeScreen> {
         },
         () => errorSnackBar(LocaleKeys.card_not_a_card.tr()),
       );
+      // a book's page shared from the Amazon app or a browser
+      IncomingText.listen(_addSharedBook);
     });
+  }
+
+  Future<void> _addSharedBook(String text, String? subject) async {
+    // the book being edited would be replaced by the shared one
+    if (AddBookScreen.openCount > 0) {
+      errorSnackBar(LocaleKeys.shared_book_finish_editing.tr());
+      return;
+    }
+    final book = parseSharedText(text, subject: subject);
+    if (book.isEmpty) {
+      errorSnackBar(LocaleKeys.shared_book_not_found.tr());
+      return;
+    }
+    final context = navigatorKey.currentContext;
+    if (context == null) return;
+
+    await showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => SharedBookSheet(book: book, onAdd: _searchSharedBook),
+    );
+  }
+
+  // the book by its ISBN, else by its title, on top of the screen that's
+  // open; the search screen sets the book to edit when one is picked
+  void _searchSharedBook(SharedBook book, bool wanted) {
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) return;
+    if (AddBookScreen.openCount > 0) {
+      errorSnackBar(LocaleKeys.shared_book_finish_editing.tr());
+      return;
+    }
+
+    navigator.push(
+      MaterialPageRoute(
+        builder: (context) => SearchOLScreen(
+          status: BookStatus.forLater,
+          wanted: wanted,
+          isbn: book.isbn,
+          query: book.isbn == null ? book.title : null,
+          fallbackQuery: book.title,
+        ),
+      ),
+    );
   }
 
   @override

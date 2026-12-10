@@ -2,4 +2,5 @@
 <resources>
     <!-- the app in "Open with", for reading cards of friends -->
     <string name="import_card">Import a reading card</string>
+    <string name="add_shared_book">Add the book</string>
 </resources>

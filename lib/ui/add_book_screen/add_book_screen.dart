@@ -34,6 +34,10 @@ import 'package:openreads/ui/book_screen/book_screen.dart';
 import 'package:openreads/ui/common/keyboard_dismissable.dart';
 
 class AddBookScreen extends StatefulWidget {
+  /// How many add or edit screens are open, e.g. so a book shared from
+  /// another app doesn't replace the book being edited
+  static int openCount = 0;
+
   const AddBookScreen({
     super.key,
     this.fromOpenLibrary = false,
@@ -590,6 +594,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
 
   @override
   void initState() {
+    AddBookScreen.openCount++;
     final book = context.read<EditBookCubit>().state;
 
     _setDefaultTags(book);
@@ -602,6 +607,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
 
   @override
   void dispose() {
+    AddBookScreen.openCount--;
     _titleCtrl.dispose();
     _subtitleCtrl.dispose();
     _authorCtrl.dispose();

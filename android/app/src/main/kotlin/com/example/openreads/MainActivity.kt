@@ -18,6 +18,11 @@ class MainActivity : FlutterActivity() {
     private var pendingRefused = false
     private var channel: MethodChannel? = null
 
+    // text shared with the app, e.g. a book's page in the Amazon app,
+    // until Dart takes it: the text and its subject
+    private var pendingText: Pair<String, String?>? = null
+    private var textChannel: MethodChannel? = null
+
     // one read stuck on a slow provider doesn't hold up the next
     private val reader = Executors.newCachedThreadPool()
 
@@ -26,12 +31,33 @@ class MainActivity : FlutterActivity() {
         // not again when the app is opened from the recent apps
         val fromHistory =
             intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (savedInstanceState == null && !fromHistory) setPending(intent)
+        if (savedInstanceState == null && !fromHistory) {
+            if (!setPendingText(intent)) setPending(intent)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (setPending(intent)) channel?.invokeMethod("cardAvailable", null)
+        if (setPendingText(intent)) {
+            textChannel?.invokeMethod("textAvailable", null)
+        } else if (setPending(intent)) {
+            channel?.invokeMethod("cardAvailable", null)
+        }
+    }
+
+    // false for an intent without shared text
+    private fun setPendingText(intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_SEND) return false
+        if (intent.type?.startsWith("text/plain") != true) return false
+        // a file with a caption, e.g. a reading card from a messenger
+        if (intent.hasExtra(Intent.EXTRA_STREAM)) return false
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            ?.take(MAX_TEXT_LENGTH)
+        val subject = intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)
+            ?.toString()?.take(MAX_TEXT_LENGTH)
+        if (text.isNullOrBlank() && subject.isNullOrBlank()) return false
+        pendingText = Pair(text ?: "", subject)
+        return true
     }
 
     override fun onDestroy() {
@@ -75,6 +101,23 @@ class MainActivity : FlutterActivity() {
                         val text = call.argument<String>("uri")
                         if (text == null) result.success(null)
                         else read(Uri.parse(text), result)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+        textChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "openreads_ja/share_text",
+        ).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "takeText" -> {
+                        val text = pendingText
+                        pendingText = null
+                        result.success(
+                            text?.let { mapOf("text" to it.first, "subject" to it.second) },
+                        )
                     }
                     else -> result.notImplemented()
                 }
@@ -141,5 +184,8 @@ class MainActivity : FlutterActivity() {
     companion object {
         // maxSealedBytes in lib/core/helpers/sealed_card.dart
         const val MAX_CARD_BYTES = 8 * 1024 * 1024
+
+        // maxSharedTextLength in lib/core/helpers/shared_book_text.dart
+        const val MAX_TEXT_LENGTH = 2000
     }
 }

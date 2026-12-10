@@ -41,6 +41,8 @@ class SearchOLScreen extends StatefulWidget {
     this.scan = false,
     required this.status,
     this.isbn,
+    this.query,
+    this.fallbackQuery,
     this.wanted = false,
   });
 
@@ -52,6 +54,13 @@ class SearchOLScreen extends StatefulWidget {
 
   // an ISBN to look up at once, e.g. of a book scanned to check the library
   final String? isbn;
+
+  // words to search for at once, e.g. the title of a book shared from
+  // another app
+  final String? query;
+
+  // words to search for when [isbn] isn't found
+  final String? fallbackQuery;
 
   @override
   State<SearchOLScreen> createState() => _SearchOLScreenState();
@@ -497,7 +506,9 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     _pagingController.refresh();
   }
 
-  void _startNewSearch() {
+  // [asWords] searches the text as words, also before the search type
+  // set for it is in the bloc's state
+  void _startNewSearch({bool asWords = false}) {
     if (_searchController.text.isEmpty) return;
     _leaveNDLSearch();
 
@@ -521,8 +532,9 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     // so Japanese books are found in NDL Search and openBD
     // (the search type is kept, so the next title isn't searched as an ISBN)
     final text = _searchController.text;
-    if (context.read<OpenLibrarySearchBloc>().state is OpenLibrarySearchISBN ||
-        isISBN(text)) {
+    if (!asWords &&
+        (context.read<OpenLibrarySearchBloc>().state is OpenLibrarySearchISBN ||
+            isISBN(text))) {
       _leaveNDLSearch(stop: true);
       _searchByISBN(normalizeISBN(text) ?? text.replaceAll('-', '').trim());
     } else {
@@ -632,12 +644,39 @@ class _SearchOLScreenState extends State<SearchOLScreen>
             : null,
         authors: authors.join(', '),
       );
+    } else if (isbn == widget.isbn && _searchFallback()) {
+      // searching by the title instead
     } else {
       setState(() {
         _searchingISBN = false;
         _searchingISBNError = true;
       });
     }
+  }
+
+  bool _fallbackSearched = false;
+
+  bool get _isSharedTitle {
+    final text = _searchController.text.trim();
+    return text.isNotEmpty &&
+        (text == widget.query?.trim() || text == widget.fallbackQuery?.trim());
+  }
+
+  // the book of an ISBN that wasn't found, by its title
+  bool _searchFallback() {
+    final query = widget.fallbackQuery?.trim();
+    if (_fallbackSearched || query == null || query.isEmpty) return false;
+    _fallbackSearched = true;
+    _searchWords(query);
+    return true;
+  }
+
+  void _searchWords(String query) {
+    context
+        .read<OpenLibrarySearchBloc>()
+        .add(const OpenLibrarySearchSetGeneral());
+    _searchController.text = query;
+    _startNewSearch(asWords: true);
   }
 
   void _startScanner() async {
@@ -720,13 +759,28 @@ class _SearchOLScreenState extends State<SearchOLScreen>
     final defaultBookFormat = context.read<DefaultBooksFormatCubit>().state;
     final defaultTags = context.read<DefaultBookTagsCubit>().state;
 
+    final text = _searchController.text;
+    final isbnSearch = searchType == OLSearchType.isbn || isISBN(text);
+    // a shared book that wasn't found keeps both its ISBN and its title
+    final sharedISBN = widget.isbn != null &&
+        isbnSearch &&
+        (normalizeISBN(text) ?? text) ==
+            (normalizeISBN(widget.isbn!) ?? widget.isbn);
+    final sharedTitle = widget.fallbackQuery ?? widget.query;
+
     final book = Book(
-      title: searchType == OLSearchType.title ? _searchController.text : '',
-      author: searchType == OLSearchType.author ? _searchController.text : '',
+      title: searchType == OLSearchType.title || _isSharedTitle
+          ? text
+          : sharedISBN && sharedTitle != null
+              ? sharedTitle
+              : '',
+      author: searchType == OLSearchType.author ? text : '',
       status: widget.status,
-      isbn: searchType == OLSearchType.isbn || isISBN(_searchController.text)
-          ? normalizeISBN(_searchController.text) ?? _searchController.text
-          : null,
+      isbn: isbnSearch
+          ? normalizeISBN(text) ?? text
+          : _isSharedTitle
+              ? widget.isbn
+              : null,
       bookFormat: defaultBookFormat,
       readings: List<Reading>.empty(growable: true),
       tags: _newBookTags(defaultTags),
@@ -781,6 +835,10 @@ class _SearchOLScreenState extends State<SearchOLScreen>
           .add(const OpenLibrarySearchSetISBN());
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _searchISBN(isbn);
+      });
+    } else if (widget.query?.trim().isNotEmpty == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _searchWords(widget.query!.trim());
       });
     }
   }

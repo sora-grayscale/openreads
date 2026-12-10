@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="import_card">読書カードを取り込む</string>
+    <string name="add_shared_book">本を追加</string>
 </resources>

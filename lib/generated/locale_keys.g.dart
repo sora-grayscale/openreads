@@ -483,4 +483,9 @@ abstract class LocaleKeys {
   static const search_loosely = 'search_loosely';
   static const search_as_author = 'search_as_author';
   static const ndl_search_stopped = 'ndl_search_stopped';
+  static const shared_book_title = 'shared_book_title';
+  static const shared_book_checking_link = 'shared_book_checking_link';
+  static const shared_book_not_found = 'shared_book_not_found';
+  static const add_to_pile = 'add_to_pile';
+  static const shared_book_finish_editing = 'shared_book_finish_editing';
 }

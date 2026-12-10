@@ -478,5 +478,10 @@
     "book_not_in_results": "Can't find the book?",
     "search_loosely": "Search loosely",
     "search_as_author": "Search as an author",
-    "ndl_search_stopped": "Search stopped"
+    "ndl_search_stopped": "Search stopped",
+    "shared_book_title": "Add the shared book",
+    "shared_book_checking_link": "Checking the link…",
+    "shared_book_not_found": "No book was found in what was shared.",
+    "add_to_pile": "Add to For later",
+    "shared_book_finish_editing": "Save or close the book you're editing, then share it again."
 }
